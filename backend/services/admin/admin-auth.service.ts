@@ -13,9 +13,6 @@ export async function verifyAdminSession(
   const token = bearer?.startsWith('Bearer ') ? bearer.slice(7) : cookie;
 
   if (!token) {
-    if (process.env.NODE_ENV !== 'production') {
-      return adminStore.users[0];
-    }
     return null;
   }
 
@@ -65,7 +62,7 @@ export async function adminLogin(
     if (!envUser) {
       const newAdmin: AdminUser = {
         id: 'usr-env-admin',
-        name: 'Master Administrator',
+        name: 'Shahidur Rahman Shishir',
         email: envAdminEmail,
         role: 'SUPER_ADMIN',
         status: 'Active',
@@ -97,6 +94,10 @@ export async function adminLogin(
 
   if (!user) {
     return null;
+  }
+
+  if (user.role !== 'SUPER_ADMIN') {
+    throw new Error('Access restricted: Only Super Administrator can sign in to the operations portal.');
   }
 
   if (user.status !== 'Active') {

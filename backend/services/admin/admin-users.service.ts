@@ -43,6 +43,35 @@ export function createAdminUser(
   return newUser;
 }
 
+export function updateAdminUserProfile(
+  userId: string,
+  updates: { name?: string; email?: string; role?: AdminRole },
+  actingUserEmail = 'superadmin@traversebd.com'
+): AdminUser | null {
+  const user = adminStore.users.find((u) => u.id === userId);
+  if (!user) return null;
+
+  if (updates.name && updates.name.trim()) {
+    user.name = updates.name.trim();
+  }
+  if (updates.email && updates.email.trim()) {
+    user.email = updates.email.trim().toLowerCase();
+  }
+  if (updates.role) {
+    user.role = updates.role;
+  }
+
+  adminStore.addAuditLog(
+    actingUserEmail,
+    'SUPER_ADMIN',
+    'PROFILE_UPDATED',
+    user.email,
+    `Admin profile updated: name "${user.name}", email "${user.email}"`
+  );
+
+  return user;
+}
+
 export function updateAdminUserRole(
   userId: string,
   newRole: AdminRole,

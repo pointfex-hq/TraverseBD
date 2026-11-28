@@ -17,6 +17,12 @@ export default function AdminUsersView() {
   const [role, setRole] = useState<AdminRole>('ADMIN');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // Edit User Modal State
+  const [editingUser, setEditingUser] = useState<AdminUser | null>(null);
+  const [editName, setEditName] = useState('');
+  const [editEmail, setEditEmail] = useState('');
+  const [isUpdating, setIsUpdating] = useState(false);
+
   // In-App Confirm Delete Modal State
   const [deleteTarget, setDeleteTarget] = useState<AdminUser | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -77,6 +83,35 @@ export default function AdminUsersView() {
       alert('Network error while adding administrator.');
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handleUpdateUser = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingUser) return;
+    setIsUpdating(true);
+    try {
+      const res = await fetch(`/api/admin/users/${editingUser.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: editName.trim(), email: editEmail.trim() }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setUsers((prev) =>
+          prev.map((u) => (u.id === editingUser.id ? { ...u, name: editName.trim(), email: editEmail.trim() } : u))
+        );
+        if (currentUser && currentUser.id === editingUser.id) {
+          setCurrentUser({ ...currentUser, name: editName.trim(), email: editEmail.trim() });
+        }
+        setEditingUser(null);
+      } else {
+        alert(data.error?.message || 'Failed to update user profile.');
+      }
+    } catch {
+      alert('Network error while updating user profile.');
+    } finally {
+      setIsUpdating(false);
     }
   };
 
@@ -326,6 +361,18 @@ export default function AdminUsersView() {
                         {isSuperAdmin ? (
                           <div className="inline-flex items-center gap-2">
                             <button
+                              onClick={() => {
+                                setEditingUser(user);
+                                setEditName(user.name);
+                                setEditEmail(user.email);
+                              }}
+                              title="Edit Profile"
+                              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-700 transition cursor-pointer"
+                            >
+                              <span className="material-symbols-outlined text-[17px]">edit</span>
+                            </button>
+
+                            <button
                               onClick={() => handleToggleRole(user)}
                               className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-semibold border border-slate-700 transition cursor-pointer"
                             >
@@ -423,6 +470,69 @@ export default function AdminUsersView() {
                   className="px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold transition disabled:opacity-50"
                 >
                   {isSubmitting ? 'Provisioning...' : 'Provision Account'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* 4. EDIT ADMIN MODAL */}
+      {editingUser && isSuperAdmin && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 animate-fadeIn overflow-y-auto">
+          <div className="w-full max-w-md rounded-2xl sm:rounded-3xl bg-slate-900 border border-slate-800 p-4 sm:p-6 sm:p-8 space-y-5 shadow-2xl my-2 sm:my-8 max-h-[94vh] sm:max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+              <div className="flex items-center gap-2">
+                <span className="material-symbols-outlined text-purple-400">edit</span>
+                <h3 className="text-base font-bold text-white">Edit Administrator Profile</h3>
+              </div>
+              <button
+                onClick={() => setEditingUser(null)}
+                className="text-slate-400 hover:text-white transition cursor-pointer"
+              >
+                <span className="material-symbols-outlined">close</span>
+              </button>
+            </div>
+
+            <form onSubmit={handleUpdateUser} className="space-y-4">
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-300">Staff Full Name:</label>
+                <input
+                  type="text"
+                  required
+                  value={editName}
+                  onChange={(e) => setEditName(e.target.value)}
+                  placeholder="e.g. Shahidur Rahman Shishir"
+                  className="w-full bg-slate-800 text-white text-xs px-3.5 py-2.5 rounded-xl border border-slate-700 focus:outline-none focus:ring-1 focus:ring-primary"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-300">Staff Email Address:</label>
+                <input
+                  type="email"
+                  required
+                  value={editEmail}
+                  onChange={(e) => setEditEmail(e.target.value)}
+                  placeholder="e.g. admin@traversebd.com"
+                  className="w-full bg-slate-800 text-white text-xs px-3.5 py-2.5 rounded-xl border border-slate-700 focus:outline-none focus:ring-1 focus:ring-primary"
+                />
+              </div>
+
+              <div className="pt-3 flex items-center justify-end gap-3 border-t border-slate-800">
+                <button
+                  type="button"
+                  onClick={() => setEditingUser(null)}
+                  className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold transition cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isUpdating}
+                  className="px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold transition disabled:opacity-50 cursor-pointer"
+                >
+                  {isUpdating ? 'Saving...' : 'Save Changes'}
                 </button>
               </div>
             </form>

@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server';
 import { verifyAdminSession } from '@backend/services/admin/admin-auth.service';
 import {
+  updateAdminUserProfile,
   updateAdminUserRole,
   toggleAdminUserStatus,
   deleteAdminUser,
@@ -20,6 +21,12 @@ export async function PUT(request: NextRequest, { params }: RouteContext) {
   const { id } = await params;
   try {
     const body = await request.json();
+    if (body.name || body.email) {
+      const updated = updateAdminUserProfile(id, { name: body.name, email: body.email, role: body.role }, user.email);
+      if (!updated) return errorResponse('User not found', 'NOT_FOUND', 404);
+      return successResponse({ user: updated });
+    }
+
     if (body.role) {
       const updated = updateAdminUserRole(id, body.role, user.email);
       if (!updated) return errorResponse('User not found', 'NOT_FOUND', 404);

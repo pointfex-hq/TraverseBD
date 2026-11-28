@@ -1,6 +1,7 @@
 import { createServerClient } from '@backend/database/server';
 import { SiteSetting } from '@backend/types/database.types';
 import { MOCK_SETTINGS } from '@backend/data/mock-data';
+import { adminStore } from '@backend/data/admin-mock-data';
 
 export async function getSiteSettings() {
   const supabase = createServerClient();
@@ -20,7 +21,7 @@ export async function getSiteSettings() {
     }
   }
 
-  return { data: MOCK_SETTINGS, error: null, source: 'local' as const };
+  return { data: adminStore.siteSettings || MOCK_SETTINGS, error: null, source: 'local' as const };
 }
 
 export async function getSettingByKey(key: string) {

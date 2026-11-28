@@ -1,16 +1,77 @@
 'use client';
 
-import React, { useState } from 'react';
-import { usePathname } from 'next/navigation';
+import React, { useState, useEffect } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
 import AdminSidebar from '@frontend/components/admin/AdminSidebar';
 import AdminHeader from '@frontend/components/admin/AdminHeader';
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isCheckingAuth, setIsCheckingAuth] = useState(true);
+
+  useEffect(() => {
+    if (pathname === '/admin/login') {
+      setIsCheckingAuth(false);
+      return;
+    }
+
+    let isMounted = true;
+
+    async function checkAuth() {
+      try {
+        const res = await fetch('/api/auth/me');
+        if (!res.ok) {
+          router.replace('/admin/login');
+          return;
+        }
+        const json = await res.json();
+        if (!json.data?.user || json.data.user.role !== 'SUPER_ADMIN') {
+          router.replace('/admin/login');
+          return;
+        }
+        if (isMounted) {
+          setIsAuthenticated(true);
+        }
+      } catch {
+        router.replace('/admin/login');
+      } finally {
+        if (isMounted) {
+          setIsCheckingAuth(false);
+        }
+      }
+    }
+
+    checkAuth();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [pathname, router]);
 
   if (pathname === '/admin/login') {
     return <>{children}</>;
+  }
+
+  if (isCheckingAuth) {
+    return (
+      <div className="h-screen bg-slate-950 text-slate-100 flex items-center justify-center">
+        <div className="flex flex-col items-center gap-3">
+          <span className="material-symbols-outlined text-3xl text-primary animate-spin">
+            progress_activity
+          </span>
+          <p className="text-xs text-slate-400 font-semibold tracking-wider uppercase">
+            Verifying Super Admin Session...
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return null;
   }
 
   const getPageTitle = () => {

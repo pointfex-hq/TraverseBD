@@ -38,7 +38,8 @@ import {
 import { 
   getAllAdminUsers, 
   createAdminUser, 
-  updateAdminUserRole 
+  updateAdminUserRole,
+  updateAdminUserProfile 
 } from '../backend/services/admin/admin-users.service.ts';
 import { 
   getAdminDashboardMetrics, 
@@ -181,8 +182,10 @@ async function runTestSuite() {
 
   // 8. ADMIN AUTHENTICATION & SESSIONS
   console.log('\n--- 8. Testing Admin Auth & RBAC ---');
-  const demoAuth = await adminLogin('hafizur@traversebd.com');
+  const superAdminEmail = process.env.ADMIN_EMAIL || 'admin@traversebd.com';
+  const demoAuth = await adminLogin(superAdminEmail);
   assert(demoAuth !== null && demoAuth.user.role === 'SUPER_ADMIN', 'Super Admin login successful');
+  assert(demoAuth.user.name === 'Shahidur Rahman Shishir', 'Default Super Admin is Shahidur Rahman Shishir');
   assert(demoAuth.token.length > 0, 'Admin session token issued');
 
   const oneClickDemo = demoSuperAdminLogin();
@@ -268,11 +271,14 @@ async function runTestSuite() {
     email: 'operations.lead@traversebd.com',
     name: 'Tamim Iqbal',
     role: 'ADMIN',
-  }, 'hafizur@traversebd.com');
+  }, superAdminEmail);
   assert(newStaff.role === 'ADMIN' && newStaff.status === 'Active', 'New staff admin user created');
 
-  const elevatedStaff = updateAdminUserRole(newStaff.id, 'SUPER_ADMIN', 'hafizur@traversebd.com');
+  const elevatedStaff = updateAdminUserRole(newStaff.id, 'SUPER_ADMIN', superAdminEmail);
   assert(elevatedStaff !== null && elevatedStaff.role === 'SUPER_ADMIN', 'Staff role promoted to SUPER_ADMIN');
+
+  const updatedProfile = updateAdminUserProfile(newStaff.id, { name: 'Tamim Iqbal Khan', email: 'tamim.khan@traversebd.com' }, superAdminEmail);
+  assert(updatedProfile !== null && updatedProfile.name === 'Tamim Iqbal Khan' && updatedProfile.email === 'tamim.khan@traversebd.com', 'Admin user profile name and email editable');
 
   // 13. ADMIN DASHBOARD METRICS & AUDIT LOGS
   console.log('\n--- 13. Testing Dashboard Metrics & Audit Trail ---');

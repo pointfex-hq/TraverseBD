@@ -169,6 +169,161 @@ export default function PackageDetailView({ packageData }: PackageDetailViewProp
                 ))}
               </div>
             )}
+
+            {/* Tour Overview & Experience */}
+            {(packageData.full_description_en || packageData.short_description_en) && (
+              <div className="rounded-2xl bg-surface-container-lowest border border-surface-container p-6 space-y-3 mt-4">
+                <h3 className="text-sm font-extrabold uppercase tracking-wider text-primary flex items-center gap-1.5">
+                  <span className="material-symbols-outlined text-base">explore</span>
+                  <span>Tour Overview &amp; Experience</span>
+                </h3>
+                <p className="text-sm text-on-surface-variant leading-relaxed whitespace-pre-line">
+                  {packageData.full_description_en || packageData.short_description_en}
+                </p>
+              </div>
+            )}
+
+            {/* Tabs Navigation */}
+            <div className="flex items-center gap-3 border-b border-surface-container pb-4 pt-2">
+              <button
+                onClick={() => setActiveTab('itinerary')}
+                className={`px-4 py-2 rounded-xl text-xs font-bold transition ${
+                  activeTab === 'itinerary'
+                    ? 'bg-primary text-white shadow-sm'
+                    : 'bg-surface-container-lowest text-on-surface hover:bg-surface-container border border-surface-container'
+                }`}
+              >
+                Day-by-Day Itinerary
+              </button>
+              <button
+                onClick={() => setActiveTab('inclusions')}
+                className={`px-4 py-2 rounded-xl text-xs font-bold transition ${
+                  activeTab === 'inclusions'
+                    ? 'bg-primary text-white shadow-sm'
+                    : 'bg-surface-container-lowest text-on-surface hover:bg-surface-container border border-surface-container'
+                }`}
+              >
+                Inclusions & Exclusions
+              </button>
+            </div>
+
+            {/* TAB 1: ITINERARY TIMELINE */}
+            {activeTab === 'itinerary' && (
+              <div className="space-y-6">
+                <h3 className="text-lg font-bold text-on-surface">Detailed Tour Itinerary</h3>
+                {packageData.itinerary && packageData.itinerary.length > 0 ? (
+                  <div className="relative border-l-2 border-primary/20 ml-4 pl-6 space-y-8">
+                    {packageData.itinerary.map((day) => (
+                      <div key={day.id} className="relative group">
+                        {/* Timeline Dot */}
+                        <div className="absolute -left-[33px] top-1 w-4 h-4 rounded-full bg-primary border-4 border-surface shadow-sm" />
+
+                        <div className="rounded-2xl bg-surface-container-lowest border border-surface-container p-5 space-y-2">
+                          <div className="flex items-center justify-between">
+                            <span className="px-2.5 py-0.5 rounded-full bg-primary/10 text-primary text-xs font-bold">
+                              Day {day.day_no}
+                            </span>
+                          </div>
+                          <h4 className="text-base font-bold text-on-surface">
+                            {day.title_en}
+                          </h4>
+                          <p className="text-xs text-on-surface-variant leading-relaxed">
+                            {day.description_en}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="p-6 rounded-2xl bg-surface-container-lowest border border-surface-container text-xs text-on-surface-variant">
+                    Detailed day-by-day itinerary will be customized according to your arrival schedule. Connect on WhatsApp to customize.
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* TAB 2: INCLUSIONS & EXCLUSIONS */}
+            {activeTab === 'inclusions' && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {/* Inclusions */}
+                <div className="rounded-2xl bg-emerald-50/50 border border-emerald-100 p-6 space-y-4">
+                  <div className="flex items-center gap-2 text-emerald-800 font-bold text-sm">
+                    <span className="material-symbols-outlined text-lg">check_circle</span>
+                    <span>What's Included:</span>
+                  </div>
+                  <ul className="space-y-2 text-xs text-emerald-950">
+                    {packageData.items && packageData.items.filter((i) => i.type === 'included').length > 0 ? (
+                      packageData.items
+                        .filter((i) => i.type === 'included')
+                        .map((item) => (
+                          <li key={item.id} className="flex items-start gap-2">
+                            <span className="material-symbols-outlined text-[15px] text-emerald-600 mt-0.5">
+                              check
+                            </span>
+                            <span>{item.text_en}</span>
+                          </li>
+                        ))
+                    ) : (
+                      <>
+                        <li className="flex items-center gap-2">
+                          <span className="material-symbols-outlined text-[15px] text-emerald-600">check</span>
+                          <span>AC/Non-AC Transport & Highway Tolls</span>
+                        </li>
+                        <li className="flex items-center gap-2">
+                          <span className="material-symbols-outlined text-[15px] text-emerald-600">check</span>
+                          <span>Pre-vetted Resort / Eco-Cottage Accommodation</span>
+                        </li>
+                        <li className="flex items-center gap-2">
+                          <span className="material-symbols-outlined text-[15px] text-emerald-600">check</span>
+                          <span>All Meals as per Itinerary</span>
+                        </li>
+                        <li className="flex items-center gap-2">
+                          <span className="material-symbols-outlined text-[15px] text-emerald-600">check</span>
+                          <span>Experienced Local Guide & Forest Permits</span>
+                        </li>
+                      </>
+                    )}
+                  </ul>
+                </div>
+
+                {/* Exclusions */}
+                <div className="rounded-2xl bg-red-50/50 border border-red-100 p-6 space-y-4">
+                  <div className="flex items-center gap-2 text-red-800 font-bold text-sm">
+                    <span className="material-symbols-outlined text-lg">cancel</span>
+                    <span>What's Excluded:</span>
+                  </div>
+                  <ul className="space-y-2 text-red-950">
+                    {packageData.items && packageData.items.filter((i) => i.type === 'excluded').length > 0 ? (
+                      packageData.items
+                        .filter((i) => i.type === 'excluded')
+                        .map((item) => (
+                          <li key={item.id} className="flex items-start gap-2">
+                            <span className="material-symbols-outlined text-[15px] text-red-600 mt-0.5">
+                              close
+                            </span>
+                            <span>{item.text_en}</span>
+                          </li>
+                        ))
+                    ) : (
+                      <>
+                        <li className="flex items-center gap-2">
+                          <span className="material-symbols-outlined text-[15px] text-red-600">close</span>
+                          <span>Personal expenses, laundry, and tips</span>
+                        </li>
+                        <li className="flex items-center gap-2">
+                          <span className="material-symbols-outlined text-[15px] text-red-600">close</span>
+                          <span>Any optional activity not mentioned in the itinerary</span>
+                        </li>
+                        <li className="flex items-center gap-2">
+                          <span className="material-symbols-outlined text-[15px] text-red-600">close</span>
+                          <span>Medical and personal travel insurance</span>
+                        </li>
+                      </>
+                    )}
+                  </ul>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Right Sticky Booking Box */}
@@ -307,166 +462,6 @@ export default function PackageDetailView({ packageData }: PackageDetailViewProp
               </div>
             </div>
           </div>
-        </div>
-      </section>
-
-      {/* 3. OVERVIEW & TABS: ITINERARY, INCLUSIONS & EXCLUSIONS */}
-      <section className="max-w-7xl mx-auto px-6 lg:px-12">
-        <div className="lg:w-8/12 space-y-8">
-          {/* Overview & Highlights */}
-          {(packageData.full_description_en || packageData.short_description_en) && (
-            <div className="rounded-2xl bg-surface-container-lowest border border-surface-container p-6 space-y-3">
-              <h3 className="text-sm font-extrabold uppercase tracking-wider text-primary flex items-center gap-1.5">
-                <span className="material-symbols-outlined text-base">explore</span>
-                <span>Tour Overview &amp; Experience</span>
-              </h3>
-              <p className="text-sm text-on-surface-variant leading-relaxed whitespace-pre-line">
-                {packageData.full_description_en || packageData.short_description_en}
-              </p>
-            </div>
-          )}
-
-          {/* Tabs Navigation */}
-          <div className="flex items-center gap-3 border-b border-surface-container pb-4">
-            <button
-              onClick={() => setActiveTab('itinerary')}
-              className={`px-4 py-2 rounded-xl text-xs font-bold transition ${
-                activeTab === 'itinerary'
-                  ? 'bg-primary text-white shadow-sm'
-                  : 'bg-surface-container-lowest text-on-surface hover:bg-surface-container border border-surface-container'
-              }`}
-            >
-              Day-by-Day Itinerary
-            </button>
-            <button
-              onClick={() => setActiveTab('inclusions')}
-              className={`px-4 py-2 rounded-xl text-xs font-bold transition ${
-                activeTab === 'inclusions'
-                  ? 'bg-primary text-white shadow-sm'
-                  : 'bg-surface-container-lowest text-on-surface hover:bg-surface-container border border-surface-container'
-              }`}
-            >
-              Inclusions & Exclusions
-            </button>
-          </div>
-
-          {/* TAB 1: ITINERARY TIMELINE */}
-          {activeTab === 'itinerary' && (
-            <div className="space-y-6">
-              <h3 className="text-lg font-bold text-on-surface">Detailed Tour Itinerary</h3>
-              {packageData.itinerary && packageData.itinerary.length > 0 ? (
-                <div className="relative border-l-2 border-primary/20 ml-4 pl-6 space-y-8">
-                  {packageData.itinerary.map((day) => (
-                    <div key={day.id} className="relative group">
-                      {/* Timeline Dot */}
-                      <div className="absolute -left-[33px] top-1 w-4 h-4 rounded-full bg-primary border-4 border-surface shadow-sm" />
-
-                      <div className="rounded-2xl bg-surface-container-lowest border border-surface-container p-5 space-y-2">
-                        <div className="flex items-center justify-between">
-                          <span className="px-2.5 py-0.5 rounded-full bg-primary/10 text-primary text-xs font-bold">
-                            Day {day.day_no}
-                          </span>
-                        </div>
-                        <h4 className="text-base font-bold text-on-surface">
-                          {day.title_en}
-                        </h4>
-                        <p className="text-xs text-on-surface-variant leading-relaxed">
-                          {day.description_en}
-                        </p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="p-6 rounded-2xl bg-surface-container-lowest border border-surface-container text-xs text-on-surface-variant">
-                  Detailed day-by-day itinerary will be customized according to your arrival schedule. Connect on WhatsApp to customize.
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* TAB 2: INCLUSIONS & EXCLUSIONS */}
-          {activeTab === 'inclusions' && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {/* Inclusions */}
-              <div className="rounded-2xl bg-emerald-50/50 border border-emerald-100 p-6 space-y-4">
-                <div className="flex items-center gap-2 text-emerald-800 font-bold text-sm">
-                  <span className="material-symbols-outlined text-lg">check_circle</span>
-                  <span>What's Included:</span>
-                </div>
-                <ul className="space-y-2 text-xs text-emerald-950">
-                  {packageData.items && packageData.items.filter((i) => i.type === 'included').length > 0 ? (
-                    packageData.items
-                      .filter((i) => i.type === 'included')
-                      .map((item) => (
-                        <li key={item.id} className="flex items-start gap-2">
-                          <span className="material-symbols-outlined text-[15px] text-emerald-600 mt-0.5">
-                            check
-                          </span>
-                          <span>{item.text_en}</span>
-                        </li>
-                      ))
-                  ) : (
-                    <>
-                      <li className="flex items-center gap-2">
-                        <span className="material-symbols-outlined text-[15px] text-emerald-600">check</span>
-                        <span>AC/Non-AC Transport & Highway Tolls</span>
-                      </li>
-                      <li className="flex items-center gap-2">
-                        <span className="material-symbols-outlined text-[15px] text-emerald-600">check</span>
-                        <span>Pre-vetted Resort / Eco-Cottage Accommodation</span>
-                      </li>
-                      <li className="flex items-center gap-2">
-                        <span className="material-symbols-outlined text-[15px] text-emerald-600">check</span>
-                        <span>All Meals as per Itinerary</span>
-                      </li>
-                      <li className="flex items-center gap-2">
-                        <span className="material-symbols-outlined text-[15px] text-emerald-600">check</span>
-                        <span>Experienced Local Guide & Forest Permits</span>
-                      </li>
-                    </>
-                  )}
-                </ul>
-              </div>
-
-              {/* Exclusions */}
-              <div className="rounded-2xl bg-red-50/50 border border-red-100 p-6 space-y-4">
-                <div className="flex items-center gap-2 text-red-800 font-bold text-sm">
-                  <span className="material-symbols-outlined text-lg">cancel</span>
-                  <span>What's Excluded:</span>
-                </div>
-                <ul className="space-y-2 text-red-950">
-                  {packageData.items && packageData.items.filter((i) => i.type === 'excluded').length > 0 ? (
-                    packageData.items
-                      .filter((i) => i.type === 'excluded')
-                      .map((item) => (
-                        <li key={item.id} className="flex items-start gap-2">
-                          <span className="material-symbols-outlined text-[15px] text-red-600 mt-0.5">
-                            close
-                          </span>
-                          <span>{item.text_en}</span>
-                        </li>
-                      ))
-                  ) : (
-                    <>
-                      <li className="flex items-center gap-2">
-                        <span className="material-symbols-outlined text-[15px] text-red-600">close</span>
-                        <span>Personal expenses, laundry, and tips</span>
-                      </li>
-                      <li className="flex items-center gap-2">
-                        <span className="material-symbols-outlined text-[15px] text-red-600">close</span>
-                        <span>Any optional activity not mentioned in the itinerary</span>
-                      </li>
-                      <li className="flex items-center gap-2">
-                        <span className="material-symbols-outlined text-[15px] text-red-600">close</span>
-                        <span>Medical and personal travel insurance</span>
-                      </li>
-                    </>
-                  )}
-                </ul>
-              </div>
-            </div>
-          )}
         </div>
       </section>
     </main>

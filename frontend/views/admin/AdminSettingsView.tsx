@@ -32,6 +32,12 @@ export default function AdminSettingsView() {
   const [heroFeaturedImage, setHeroFeaturedImage] = useState('');
   const [heroFeaturedLink, setHeroFeaturedLink] = useState('');
 
+  // Why Us Page Configuration
+  const [whyUsTitle, setWhyUsTitle] = useState('');
+  const [whyUsSubtitle, setWhyUsSubtitle] = useState('');
+  const [whyUsPillars, setWhyUsPillars] = useState<any[]>([]);
+  const [whyUsComparisons, setWhyUsComparisons] = useState<any[]>([]);
+
   const fetchSettings = async () => {
     try {
       setLoading(true);
@@ -61,6 +67,10 @@ export default function AdminSettingsView() {
         setHeroFeaturedLocation(s.hero_featured_location || '');
         setHeroFeaturedImage(s.hero_featured_image || '');
         setHeroFeaturedLink(s.hero_featured_link || '');
+        setWhyUsTitle(s.why_us_title || '');
+        setWhyUsSubtitle(s.why_us_subtitle || '');
+        setWhyUsPillars(s.why_us_pillars || []);
+        setWhyUsComparisons(s.why_us_comparisons || []);
       }
     } catch (err) {
       console.error('Failed to load site settings', err);
@@ -107,6 +117,10 @@ export default function AdminSettingsView() {
         hero_featured_location: heroFeaturedLocation.trim(),
         hero_featured_image: heroFeaturedImage.trim(),
         hero_featured_link: heroFeaturedLink.trim(),
+        why_us_title: whyUsTitle.trim(),
+        why_us_subtitle: whyUsSubtitle.trim(),
+        why_us_pillars: whyUsPillars,
+        why_us_comparisons: whyUsComparisons,
       };
 
       const res = await fetch('/api/admin/settings', {
@@ -539,6 +553,101 @@ export default function AdminSettingsView() {
                 onChange={(e) => setCorporateNotice(e.target.value)}
                 className="w-full px-3 py-2.5 bg-slate-800 rounded-xl text-xs text-white border border-slate-700 focus:outline-none focus:border-primary placeholder-slate-500"
               />
+            </div>
+          </div>
+
+          {/* 4. "Why Us" Content & Guarantees */}
+          <div className="p-4 sm:p-6 bg-slate-900 rounded-2xl border border-slate-800 space-y-4">
+            <div className="flex items-center gap-2 pb-2 border-b border-slate-800">
+              <span className="material-symbols-outlined text-primary text-xl">verified</span>
+              <div>
+                <h3 className="text-sm font-bold text-white uppercase tracking-wider">
+                  4. "Why Us" Page &amp; Brand Guarantees
+                </h3>
+                <p className="text-xs text-slate-400">
+                  Control the public /why-us page header, value proposition, and customer guarantees.
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              <div>
+                <label className="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1">
+                  Why Us Page Main Heading
+                </label>
+                <input
+                  type="text"
+                  placeholder="Why Discerning Explorers Choose Traverse BD"
+                  value={whyUsTitle}
+                  onChange={(e) => setWhyUsTitle(e.target.value)}
+                  className="w-full px-3 py-2.5 bg-slate-800 rounded-xl text-xs text-white border border-slate-700 focus:outline-none focus:border-primary placeholder-slate-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1">
+                  Why Us Subtitle / Intro Narrative
+                </label>
+                <textarea
+                  rows={3}
+                  placeholder="Traveling across Bangladesh should be safe, transparent, ecologically responsible..."
+                  value={whyUsSubtitle}
+                  onChange={(e) => setWhyUsSubtitle(e.target.value)}
+                  className="w-full px-3 py-2.5 bg-slate-800 rounded-xl text-xs text-white border border-slate-700 focus:outline-none focus:border-primary placeholder-slate-500"
+                />
+              </div>
+
+              {whyUsPillars && whyUsPillars.length > 0 && (
+                <div className="pt-2 space-y-3">
+                  <span className="block text-xs font-bold text-slate-300 uppercase tracking-wider">
+                    Core Guarantee Pillars (6 Pillars)
+                  </span>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {whyUsPillars.map((pillar, idx) => (
+                      <div
+                        key={idx}
+                        className="p-3.5 bg-slate-800/80 rounded-xl border border-slate-700 space-y-2 text-xs"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <input
+                            type="text"
+                            value={pillar.title}
+                            onChange={(e) => {
+                              const updated = [...whyUsPillars];
+                              updated[idx] = { ...updated[idx], title: e.target.value };
+                              setWhyUsPillars(updated);
+                            }}
+                            className="flex-1 px-2.5 py-1.5 bg-slate-900 rounded-lg text-white font-bold text-xs border border-slate-700 focus:outline-none focus:border-primary"
+                            placeholder="Pillar Title"
+                          />
+                          <input
+                            type="text"
+                            value={pillar.badge}
+                            onChange={(e) => {
+                              const updated = [...whyUsPillars];
+                              updated[idx] = { ...updated[idx], badge: e.target.value };
+                              setWhyUsPillars(updated);
+                            }}
+                            className="w-32 px-2 py-1.5 bg-slate-900 rounded-lg text-primary text-[10px] font-bold border border-slate-700 focus:outline-none focus:border-primary"
+                            placeholder="Badge"
+                          />
+                        </div>
+                        <textarea
+                          rows={2}
+                          value={pillar.desc}
+                          onChange={(e) => {
+                            const updated = [...whyUsPillars];
+                            updated[idx] = { ...updated[idx], desc: e.target.value };
+                            setWhyUsPillars(updated);
+                          }}
+                          className="w-full px-2.5 py-1.5 bg-slate-900 rounded-lg text-slate-300 text-xs border border-slate-700 focus:outline-none focus:border-primary"
+                          placeholder="Pillar Description"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 
