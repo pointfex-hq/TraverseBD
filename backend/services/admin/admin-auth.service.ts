@@ -16,6 +16,8 @@ export async function verifyAdminSession(
     return null;
   }
 
+  const envAdminEmail = (process.env.ADMIN_EMAIL || 'admin@traversebd.com').trim().toLowerCase();
+
   // Find user by session token or email
   const user = adminStore.users.find(
     (u) =>
@@ -30,9 +32,16 @@ export async function verifyAdminSession(
   if (!user) {
     // Fallback default super admin for demo or env token
     if (token === 'demo-super-admin-token' || token === 'session-usr-env-admin') {
-      return adminStore.users[0];
+      const defaultUser = adminStore.users[0];
+      if (defaultUser) defaultUser.role = 'SUPER_ADMIN';
+      return defaultUser;
     }
     return null;
+  }
+
+  // Ensure master environment administrator is permanently Super Admin
+  if (user.email.toLowerCase() === envAdminEmail || user.id === 'usr-env-admin' || user.id === 'u1') {
+    user.role = 'SUPER_ADMIN';
   }
 
   if (superOnly && user.role !== 'SUPER_ADMIN') {
@@ -73,6 +82,7 @@ export async function adminLogin(
       envUser = newAdmin;
     }
 
+    envUser.role = 'SUPER_ADMIN';
     envUser.last_login = new Date().toISOString();
 
     adminStore.addAuditLog(

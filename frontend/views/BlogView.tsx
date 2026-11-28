@@ -198,6 +198,7 @@ interface BlogViewProps {
 
 export default function BlogView({ initialBlogs = [] }: BlogViewProps) {
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [isSubscribed, setIsSubscribed] = useState(false);
 
   // Map dynamic blogs from admin store/database if provided
   const articlesList: BlogPostItem[] =
@@ -416,26 +417,33 @@ export default function BlogView({ initialBlogs = [] }: BlogViewProps) {
             Bi-weekly seasonal weather updates, newly discovered camping ridges, and early-bird departure dates across Bangladesh.
           </p>
 
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              alert('Thank you for subscribing to Traverse BD Travel Dispatches!');
-            }}
-            className="flex flex-col sm:flex-row gap-2 max-w-md mx-auto pt-2"
-          >
-            <input
-              type="email"
-              required
-              placeholder="Enter your email address"
-              className="flex-1 px-4 py-2.5 rounded-xl bg-surface-container-low text-xs border border-surface-container-high focus:outline-none focus:ring-1 focus:ring-primary"
-            />
-            <button
-              type="submit"
-              className="px-6 py-2.5 rounded-xl bg-primary text-white text-xs font-bold hover:bg-primary/90 transition shadow-sm"
+          {isSubscribed ? (
+            <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs font-bold inline-flex items-center gap-2">
+              <span className="material-symbols-outlined text-[20px]">check_circle</span>
+              <span>Thank you for subscribing to Traverse BD Travel Dispatches!</span>
+            </div>
+          ) : (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                setIsSubscribed(true);
+              }}
+              className="flex flex-col sm:flex-row gap-2 max-w-md mx-auto pt-2"
             >
-              Subscribe
-            </button>
-          </form>
+              <input
+                type="email"
+                required
+                placeholder="Enter your email address"
+                className="flex-1 px-4 py-2.5 rounded-xl bg-surface-container-low text-xs border border-surface-container-high focus:outline-none focus:ring-1 focus:ring-primary"
+              />
+              <button
+                type="submit"
+                className="px-6 py-2.5 rounded-xl bg-primary text-white text-xs font-bold hover:bg-primary/90 transition shadow-sm cursor-pointer"
+              >
+                Subscribe
+              </button>
+            </form>
+          )}
         </div>
       </section>
     </main>

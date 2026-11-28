@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { Category } from '@backend/types/database.types';
 import ConfirmDeleteModal from '@frontend/components/admin/ConfirmDeleteModal';
+import { notify } from '@frontend/components/admin/AdminToast';
 
 export default function AdminCategoriesView() {
   const [categories, setCategories] = useState<Category[]>([]);
@@ -82,10 +83,13 @@ export default function AdminCategoriesView() {
         if (data.success) {
           setCategories((prev) => [...prev, data.data.category]);
           setIsModalOpen(false);
+          notify('Category created successfully!', 'success');
+        } else {
+          notify(data.error?.message || 'Failed to save category.', 'error');
         }
       }
     } catch {
-      alert('Failed to save category.');
+      notify('Failed to save category.', 'error');
     } finally {
       setIsSubmitting(false);
     }
@@ -98,12 +102,13 @@ export default function AdminCategoriesView() {
       const res = await fetch(`/api/admin/categories/${deleteTarget.id}`, { method: 'DELETE' });
       if (res.ok) {
         setCategories((prev) => prev.filter((c) => c.id !== deleteTarget.id));
+        notify(`Category "${deleteTarget.name}" deleted.`, 'success');
         setDeleteTarget(null);
       } else {
-        alert('Failed to delete category.');
+        notify('Failed to delete category.', 'error');
       }
     } catch {
-      alert('Failed to delete category.');
+      notify('Failed to delete category.', 'error');
     } finally {
       setIsDeleting(false);
     }

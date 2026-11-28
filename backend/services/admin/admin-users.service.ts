@@ -2,6 +2,12 @@ import { adminStore } from '@backend/data/admin-mock-data';
 import { AdminUser, AdminRole, AdminStatus } from '@backend/types/admin.types';
 
 export function getAllAdminUsers() {
+  const envAdminEmail = (process.env.ADMIN_EMAIL || 'admin@traversebd.com').trim().toLowerCase();
+  adminStore.users.forEach((u) => {
+    if (u.email.toLowerCase() === envAdminEmail || u.id === 'usr-env-admin' || u.id === 'u1') {
+      u.role = 'SUPER_ADMIN';
+    }
+  });
   return adminStore.users;
 }
 
@@ -53,13 +59,18 @@ export function updateAdminUserProfile(
   const user = adminStore.users.find((u) => u.id === userId);
   if (!user) return null;
 
+  const envAdminEmail = (process.env.ADMIN_EMAIL || 'admin@traversebd.com').trim().toLowerCase();
+  const isMaster = user.email.toLowerCase() === envAdminEmail || user.id === 'usr-env-admin' || user.id === 'u1';
+
   if (updates.name && updates.name.trim()) {
     user.name = updates.name.trim();
   }
-  if (updates.email && updates.email.trim()) {
+  if (updates.email && updates.email.trim() && !isMaster) {
     user.email = updates.email.trim().toLowerCase();
   }
-  if (updates.role) {
+  if (isMaster) {
+    user.role = 'SUPER_ADMIN';
+  } else if (updates.role) {
     user.role = updates.role;
   }
   if (updates.password && updates.password.trim()) {
@@ -85,6 +96,11 @@ export function updateAdminUserRole(
   const user = adminStore.users.find((u) => u.id === userId);
   if (!user) return null;
 
+  const envAdminEmail = (process.env.ADMIN_EMAIL || 'admin@traversebd.com').trim().toLowerCase();
+  if (user.email.toLowerCase() === envAdminEmail || user.id === 'usr-env-admin' || user.id === 'u1') {
+    throw new Error('Cannot change the role of the master Super Administrator.');
+  }
+
   const oldRole = user.role;
   user.role = newRole;
 
@@ -107,7 +123,7 @@ export function toggleAdminUserStatus(
   if (!user) return null;
 
   const envAdminEmail = (process.env.ADMIN_EMAIL || 'admin@traversebd.com').trim().toLowerCase();
-  if (user.email.toLowerCase() === envAdminEmail || user.id === 'usr-env-admin') {
+  if (user.email.toLowerCase() === envAdminEmail || user.id === 'usr-env-admin' || user.id === 'u1') {
     throw new Error('Cannot deactivate the master environment Super Administrator.');
   }
 

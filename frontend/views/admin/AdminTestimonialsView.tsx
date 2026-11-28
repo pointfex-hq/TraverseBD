@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { Testimonial } from '@backend/data/admin-mock-data';
 import ConfirmDeleteModal from '@frontend/components/admin/ConfirmDeleteModal';
 import ImageUploadField from '@frontend/components/admin/ImageUploadField';
+import { notify } from '@frontend/components/admin/AdminToast';
 
 const DEFAULT_AVATAR_FALLBACK = 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?q=80&w=250&auto=format&fit=crop';
 
@@ -102,7 +103,7 @@ export default function AdminTestimonialsView() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !quote.trim()) {
-      alert('Please fill in both Name and Review Quote.');
+      notify('Please fill in both Name and Review Quote.', 'error');
       return;
     }
 
@@ -134,8 +135,9 @@ export default function AdminTestimonialsView() {
             prev.map((t) => (t.id === editingItem.id ? data.data.testimonial : t))
           );
           setIsModalOpen(false);
+          notify('Testimonial review updated successfully!', 'success');
         } else {
-          alert(data.error || 'Failed to update review');
+          notify(data.error || 'Failed to update review', 'error');
         }
       } else {
         const res = await fetch('/api/admin/testimonials', {
@@ -147,12 +149,13 @@ export default function AdminTestimonialsView() {
         if (data.success) {
           setTestimonials((prev) => [data.data.testimonial, ...prev]);
           setIsModalOpen(false);
+          notify('Testimonial review added successfully!', 'success');
         } else {
-          alert(data.error || 'Failed to create review');
+          notify(data.error || 'Failed to create review', 'error');
         }
       }
     } catch (err: any) {
-      alert(err.message || 'Something went wrong');
+      notify(err.message || 'Something went wrong', 'error');
     } finally {
       setIsSubmitting(false);
     }
@@ -177,14 +180,16 @@ export default function AdminTestimonialsView() {
         setTestimonials((prev) =>
           prev.map((t) => (t.id === item.id ? { ...t, status: item.status } : t))
         );
-        alert(data.error?.message || data.error || 'Failed to toggle review visibility');
+        notify(data.error?.message || data.error || 'Failed to toggle review visibility', 'error');
+      } else {
+        notify(`Review visibility changed to ${newStatus}.`, 'success');
       }
     } catch (e) {
       // Revert on error
       setTestimonials((prev) =>
         prev.map((t) => (t.id === item.id ? { ...t, status: item.status } : t))
       );
-      alert('Network error while toggling review visibility');
+      notify('Network error while toggling review visibility', 'error');
     }
   };
 
@@ -198,12 +203,13 @@ export default function AdminTestimonialsView() {
       const data = await res.json();
       if (data.success) {
         setTestimonials((prev) => prev.filter((t) => t.id !== deleteId));
+        notify('Review deleted successfully.', 'success');
         setDeleteId(null);
       } else {
-        alert(data.error || 'Failed to delete review');
+        notify(data.error || 'Failed to delete review', 'error');
       }
     } catch (e) {
-      alert('Network error while deleting');
+      notify('Network error while deleting', 'error');
     } finally {
       setIsDeleting(false);
     }
