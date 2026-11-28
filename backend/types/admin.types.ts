@@ -7,6 +7,7 @@ export interface AdminUser {
   name: string;
   role: AdminRole;
   status: AdminStatus;
+  password?: string;
   mfa_enabled: boolean;
   avatar_url?: string;
   created_at: string;

@@ -96,7 +96,7 @@ export default function AdminLoginView() {
                   autoComplete="username"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="admin@traversebd.com"
+                  placeholder="Enter your administrator email"
                   className="w-full bg-slate-950/80 text-white text-xs px-4 py-3 rounded-xl border border-slate-700/80 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary placeholder-slate-500 transition-all"
                 />
               </div>

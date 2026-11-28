@@ -28,7 +28,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           return;
         }
         const json = await res.json();
-        if (!json.data?.user || json.data.user.role !== 'SUPER_ADMIN') {
+        if (!json.data?.user || !['SUPER_ADMIN', 'ADMIN'].includes(json.data.user.role)) {
           router.replace('/admin/login');
           return;
         }
@@ -63,7 +63,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             progress_activity
           </span>
           <p className="text-xs text-slate-400 font-semibold tracking-wider uppercase">
-            Verifying Super Admin Session...
+            Verifying Staff Access Session...
           </p>
         </div>
       </div>

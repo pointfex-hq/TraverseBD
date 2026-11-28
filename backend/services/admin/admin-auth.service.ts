@@ -96,8 +96,10 @@ export async function adminLogin(
     return null;
   }
 
-  if (user.role !== 'SUPER_ADMIN') {
-    throw new Error('Access restricted: Only Super Administrator can sign in to the operations portal.');
+  // Validate staff account password
+  const expectedPassword = user.password || envAdminPassword;
+  if (password && password !== expectedPassword) {
+    return null;
   }
 
   if (user.status !== 'Active') {
@@ -112,7 +114,7 @@ export async function adminLogin(
     user.role,
     'ADMIN_LOGIN',
     'auth',
-    'Successful admin login session established'
+    `Successful ${user.role} login session established`
   );
 
   return {

@@ -21,8 +21,8 @@ export async function PUT(request: NextRequest, { params }: RouteContext) {
   const { id } = await params;
   try {
     const body = await request.json();
-    if (body.name || body.email) {
-      const updated = updateAdminUserProfile(id, { name: body.name, email: body.email, role: body.role }, user.email);
+    if (body.name || body.email || body.password) {
+      const updated = updateAdminUserProfile(id, { name: body.name, email: body.email, role: body.role, password: body.password }, user.email);
       if (!updated) return errorResponse('User not found', 'NOT_FOUND', 404);
       return successResponse({ user: updated });
     }

@@ -9,6 +9,7 @@ export const INITIAL_ADMIN_USERS: AdminUser[] = [
     name: 'Shahidur Rahman Shishir',
     role: 'SUPER_ADMIN',
     status: 'Active',
+    password: process.env.ADMIN_PASSWORD || 'Admin@Traverse2026!',
     mfa_enabled: true,
     created_at: '2026-11-01T08:00:00Z',
     last_login: '2026-11-28T18:00:00Z',

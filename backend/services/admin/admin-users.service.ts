@@ -10,6 +10,7 @@ export function createAdminUser(
     email: string;
     name: string;
     role: AdminRole;
+    password?: string;
   },
   actingUserEmail = 'superadmin@traversebd.com'
 ): AdminUser {
@@ -26,6 +27,7 @@ export function createAdminUser(
     name: input.name.trim(),
     role: input.role,
     status: 'Active',
+    password: input.password?.trim() || 'Admin@Traverse2026!',
     mfa_enabled: false,
     created_at: new Date().toISOString(),
   };
@@ -45,7 +47,7 @@ export function createAdminUser(
 
 export function updateAdminUserProfile(
   userId: string,
-  updates: { name?: string; email?: string; role?: AdminRole },
+  updates: { name?: string; email?: string; role?: AdminRole; password?: string },
   actingUserEmail = 'superadmin@traversebd.com'
 ): AdminUser | null {
   const user = adminStore.users.find((u) => u.id === userId);
@@ -59,6 +61,9 @@ export function updateAdminUserProfile(
   }
   if (updates.role) {
     user.role = updates.role;
+  }
+  if (updates.password && updates.password.trim()) {
+    user.password = updates.password.trim();
   }
 
   adminStore.addAuditLog(

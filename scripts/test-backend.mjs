@@ -271,14 +271,24 @@ async function runTestSuite() {
     email: 'operations.lead@traversebd.com',
     name: 'Tamim Iqbal',
     role: 'ADMIN',
+    password: 'StaffSecret2026!',
   }, superAdminEmail);
   assert(newStaff.role === 'ADMIN' && newStaff.status === 'Active', 'New staff admin user created');
+
+  const staffLoginSuccess = await adminLogin('operations.lead@traversebd.com', 'StaffSecret2026!');
+  assert(staffLoginSuccess !== null && staffLoginSuccess.user.role === 'ADMIN', 'Staff admin can sign in with provisioned password');
+
+  const staffLoginFail = await adminLogin('operations.lead@traversebd.com', 'WrongPass!');
+  assert(staffLoginFail === null, 'Staff login with incorrect password rejected');
 
   const elevatedStaff = updateAdminUserRole(newStaff.id, 'SUPER_ADMIN', superAdminEmail);
   assert(elevatedStaff !== null && elevatedStaff.role === 'SUPER_ADMIN', 'Staff role promoted to SUPER_ADMIN');
 
-  const updatedProfile = updateAdminUserProfile(newStaff.id, { name: 'Tamim Iqbal Khan', email: 'tamim.khan@traversebd.com' }, superAdminEmail);
-  assert(updatedProfile !== null && updatedProfile.name === 'Tamim Iqbal Khan' && updatedProfile.email === 'tamim.khan@traversebd.com', 'Admin user profile name and email editable');
+  const updatedProfile = updateAdminUserProfile(newStaff.id, { name: 'Tamim Iqbal Khan', email: 'tamim.khan@traversebd.com', password: 'NewStaffPassword2026!' }, superAdminEmail);
+  assert(updatedProfile !== null && updatedProfile.name === 'Tamim Iqbal Khan' && updatedProfile.email === 'tamim.khan@traversebd.com', 'Admin user profile name, email, and password editable');
+
+  const loginWithNewPass = await adminLogin('tamim.khan@traversebd.com', 'NewStaffPassword2026!');
+  assert(loginWithNewPass !== null, 'Staff admin can sign in with updated password');
 
   // 13. ADMIN DASHBOARD METRICS & AUDIT LOGS
   console.log('\n--- 13. Testing Dashboard Metrics & Audit Trail ---');

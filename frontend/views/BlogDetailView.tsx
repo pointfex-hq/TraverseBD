@@ -47,27 +47,30 @@ export default function BlogDetailView({
     <main className="w-full min-h-screen bg-surface">
       {/* 1. BREADCRUMBS & TOP BAR */}
       <div className="w-full border-b border-surface-container bg-surface-container-lowest/50">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between text-xs text-on-surface-variant font-medium">
-          <nav className="flex items-center gap-2 flex-wrap">
-            <Link href="/" className="hover:text-primary transition">
-              Home
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-on-surface-variant font-medium">
+          <div className="flex items-center gap-3 flex-wrap sm:flex-nowrap">
+            <Link
+              href="/blog"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface-container hover:bg-surface-container-high text-primary font-bold transition border border-surface-container-high shadow-xs shrink-0 cursor-pointer"
+              title="Return to Field Journals & All Articles"
+            >
+              <span className="material-symbols-outlined text-[17px]">arrow_back</span>
+              <span>All Articles</span>
             </Link>
-            <span>/</span>
-            <Link href="/blog" className="hover:text-primary transition">
-              Field Journals
-            </Link>
-            <span>/</span>
-            <span className="text-on-surface font-semibold truncate max-w-[200px] sm:max-w-sm">
-              {blog.title_en}
-            </span>
-          </nav>
-          <Link
-            href="/blog"
-            className="hidden sm:inline-flex items-center gap-1 text-primary font-bold hover:underline"
-          >
-            <span className="material-symbols-outlined text-[16px]">arrow_back</span>
-            <span>All Articles</span>
-          </Link>
+            <nav className="flex items-center gap-2 flex-wrap text-xs">
+              <Link href="/" className="hover:text-primary transition">
+                Home
+              </Link>
+              <span>/</span>
+              <Link href="/blog" className="hover:text-primary transition">
+                Field Journals
+              </Link>
+              <span>/</span>
+              <span className="text-on-surface font-semibold truncate max-w-[160px] sm:max-w-sm">
+                {blog.title_en}
+              </span>
+            </nav>
+          </div>
         </div>
       </div>
 
@@ -241,6 +244,20 @@ export default function BlogDetailView({
             </div>
           </div>
         )}
+
+        {/* Back to All Articles Navigation */}
+        <div className="pt-6 border-t border-surface-container flex items-center justify-between">
+          <Link
+            href="/blog"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-surface-container hover:bg-surface-container-high text-primary font-bold text-xs transition border border-surface-container-high shadow-xs cursor-pointer"
+          >
+            <span className="material-symbols-outlined text-[18px]">arrow_back</span>
+            <span>All Articles</span>
+          </Link>
+          <span className="text-xs text-on-surface-variant font-medium">
+            Traverse BD Field Journal
+          </span>
+        </div>
       </article>
 
       {/* LIGHTBOX MODAL */}

@@ -14,6 +14,7 @@ export default function AdminUsersView() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [role, setRole] = useState<AdminRole>('ADMIN');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -21,6 +22,7 @@ export default function AdminUsersView() {
   const [editingUser, setEditingUser] = useState<AdminUser | null>(null);
   const [editName, setEditName] = useState('');
   const [editEmail, setEditEmail] = useState('');
+  const [editPassword, setEditPassword] = useState('');
   const [isUpdating, setIsUpdating] = useState(false);
 
   // In-App Confirm Delete Modal State
@@ -66,7 +68,7 @@ export default function AdminUsersView() {
       const res = await fetch('/api/admin/users', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, role }),
+        body: JSON.stringify({ name, email, role, password }),
       });
       const data = await res.json();
 
@@ -75,6 +77,7 @@ export default function AdminUsersView() {
         setIsModalOpen(false);
         setName('');
         setEmail('');
+        setPassword('');
         setRole('ADMIN');
       } else {
         alert(data.error?.message || 'Failed to add administrator.');
@@ -91,10 +94,14 @@ export default function AdminUsersView() {
     if (!editingUser) return;
     setIsUpdating(true);
     try {
+      const payload: any = { name: editName.trim(), email: editEmail.trim() };
+      if (editPassword.trim()) {
+        payload.password = editPassword.trim();
+      }
       const res = await fetch(`/api/admin/users/${editingUser.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: editName.trim(), email: editEmail.trim() }),
+        body: JSON.stringify(payload),
       });
       const data = await res.json();
       if (data.success) {
@@ -105,6 +112,7 @@ export default function AdminUsersView() {
           setCurrentUser({ ...currentUser, name: editName.trim(), email: editEmail.trim() });
         }
         setEditingUser(null);
+        setEditPassword('');
       } else {
         alert(data.error?.message || 'Failed to update user profile.');
       }
@@ -365,6 +373,7 @@ export default function AdminUsersView() {
                                 setEditingUser(user);
                                 setEditName(user.name);
                                 setEditEmail(user.email);
+                                setEditPassword('');
                               }}
                               title="Edit Profile"
                               className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-700 transition cursor-pointer"
@@ -372,20 +381,28 @@ export default function AdminUsersView() {
                               <span className="material-symbols-outlined text-[17px]">edit</span>
                             </button>
 
-                            <button
-                              onClick={() => handleToggleRole(user)}
-                              className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-semibold border border-slate-700 transition cursor-pointer"
-                            >
-                              Switch to {user.role === 'SUPER_ADMIN' ? 'Admin' : 'Super Admin'}
-                            </button>
+                            {user.id !== currentUser?.id && user.email.toLowerCase() !== (currentUser?.email || '').toLowerCase() && (
+                              <button
+                                onClick={() => handleToggleRole(user)}
+                                className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-semibold border border-slate-700 transition cursor-pointer"
+                              >
+                                Switch to {user.role === 'SUPER_ADMIN' ? 'Admin' : 'Super Admin'}
+                              </button>
+                            )}
 
-                            <button
-                              onClick={() => handleDeleteUser(user)}
-                              title="Revoke Administrator"
-                              className="p-1.5 rounded-lg text-slate-400 hover:text-red-400 hover:bg-red-500/10 transition cursor-pointer"
-                            >
-                              <span className="material-symbols-outlined text-[17px]">person_remove</span>
-                            </button>
+                            {user.id !== currentUser?.id && user.email.toLowerCase() !== (currentUser?.email || '').toLowerCase() ? (
+                              <button
+                                onClick={() => handleDeleteUser(user)}
+                                title="Revoke Administrator"
+                                className="p-1.5 rounded-lg text-slate-400 hover:text-red-400 hover:bg-red-500/10 transition cursor-pointer"
+                              >
+                                <span className="material-symbols-outlined text-[17px]">person_remove</span>
+                              </button>
+                            ) : (
+                              <span className="px-2 py-0.5 rounded bg-purple-500/10 text-purple-300 text-[10px] font-bold border border-purple-500/20" title="Primary account cannot be removed">
+                                Master
+                              </span>
+                            )}
                           </div>
                         ) : (
                           <span className="text-[11px] text-slate-500 italic">
@@ -439,8 +456,21 @@ export default function AdminUsersView() {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="e.g. sifat@traversebd.com"
+                  placeholder="e.g. staff@traversebd.com"
                   className="w-full bg-slate-800 text-white text-xs px-3.5 py-2.5 rounded-xl border border-slate-700 focus:outline-none focus:ring-1 focus:ring-primary"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-300">Initial Password:</label>
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="•••••••••••• (Min 6 characters)"
+                  className="w-full bg-slate-800 text-white text-xs px-3.5 py-2.5 rounded-xl border border-slate-700 focus:outline-none focus:ring-1 focus:ring-primary font-mono"
                 />
               </div>
 
@@ -514,8 +544,19 @@ export default function AdminUsersView() {
                   required
                   value={editEmail}
                   onChange={(e) => setEditEmail(e.target.value)}
-                  placeholder="e.g. admin@traversebd.com"
+                  placeholder="e.g. staff@traversebd.com"
                   className="w-full bg-slate-800 text-white text-xs px-3.5 py-2.5 rounded-xl border border-slate-700 focus:outline-none focus:ring-1 focus:ring-primary"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-300">Change Password (Optional):</label>
+                <input
+                  type="password"
+                  value={editPassword}
+                  onChange={(e) => setEditPassword(e.target.value)}
+                  placeholder="Leave blank to retain current password"
+                  className="w-full bg-slate-800 text-white text-xs px-3.5 py-2.5 rounded-xl border border-slate-700 focus:outline-none focus:ring-1 focus:ring-primary font-mono"
                 />
               </div>
 
