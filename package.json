@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "next lint",
     "db:test": "node scripts/test-connection.mjs",
+    "test:cloudinary": "node scripts/test-cloudinary.mjs",
     "test:backend": "npx tsx scripts/test-backend.mjs"
   },
   "dependencies": {
