@@ -8,6 +8,7 @@ export default function AdminLoginView() {
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [rememberMe, setRememberMe] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -21,7 +22,7 @@ export default function AdminLoginView() {
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email, password, rememberMe }),
       });
       const data = await res.json();
 
@@ -95,7 +96,7 @@ export default function AdminLoginView() {
                   autoComplete="username"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="admin@traversebd.com"
+                  placeholder="Enter your administrator email"
                   className="w-full bg-slate-950/80 text-white text-xs px-4 py-3 rounded-xl border border-slate-700/80 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary placeholder-slate-500 transition-all"
                 />
               </div>
@@ -129,6 +130,20 @@ export default function AdminLoginView() {
                   </span>
                 </button>
               </div>
+            </div>
+
+            {/* Remember Me Checkbox (7 Days vs Session) */}
+            <div className="flex items-center justify-between pt-1">
+              <label className="flex items-center gap-2 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={rememberMe}
+                  onChange={(e) => setRememberMe(e.target.checked)}
+                  className="rounded border-slate-700 bg-slate-950 text-primary focus:ring-primary focus:ring-offset-slate-900 cursor-pointer"
+                />
+                <span className="text-xs text-slate-300 font-medium">Remember me for 7 days</span>
+              </label>
+              <span className="text-[10px] text-slate-500">Auto-expires if closed</span>
             </div>
 
             {/* Submit Button */}

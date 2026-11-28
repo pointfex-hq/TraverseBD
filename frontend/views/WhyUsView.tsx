@@ -1,82 +1,106 @@
 'use client';
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 
+const DEFAULT_PILLARS = [
+  {
+    icon: 'badge',
+    title: '100% Certified Local Indigenous Guides',
+    desc: 'We do not send generic city escorts. Every single trail is led by native tribal guides, river boatmen, and forest naturalists born and raised in that exact terrain. They understand the river currents, seasonal microclimates, and indigenous village customs.',
+    badge: 'Grassroots Authenticity',
+  },
+  {
+    icon: 'security',
+    title: 'Rigorous Fleet & Marine Safety Standards',
+    desc: 'Every 4x4 Chander Gari, high-altitude hill jeep, and coastal tourist vessel in our partner fleet undergoes comprehensive mechanical safety inspections. All maritime excursions carry BIWTA-approved life vests and certified navigational escorts.',
+    badge: 'Zero-Compromise Safety',
+  },
+  {
+    icon: 'price_check',
+    title: 'Transparent Whole BDT Pricing',
+    desc: 'Zero surprise checkpost fees, zero hidden toll surcharges, zero unexpected guide tips on the road. What you see is what you pay, clearly itemized in whole Bangladeshi Taka (BDT) with no credit card processing fees.',
+    badge: 'Honest Tourism',
+  },
+  {
+    icon: 'eco',
+    title: '70% Direct Community Reinvestment',
+    desc: 'We operate under strict Leave-No-Trace principles. Over 70% of tour operational expenses stay directly within host villages, funding local schools, solar microgrids, and forest patrol equipment.',
+    badge: 'Sustainable Impact',
+  },
+  {
+    icon: 'shield',
+    title: 'Army Escort & Convoy Coordination',
+    desc: 'All security checkpost clearances for Sajek Valley (Baghaihat/Dighinala military escorts) and armed Forest Department escorts for the Sundarbans mangrove core are handled proactively by our paperwork team.',
+    badge: 'Seamless Clearance',
+  },
+  {
+    icon: 'support_agent',
+    title: '24/7 Field Response Desks',
+    desc: 'With permanent operational desks in Dhaka, Chattogram, Cox’s Bazar, and Khulna, our trip coordinators monitor live satellite weather radar, road landslides, and ferry timetables to keep you safe at all times.',
+    badge: 'Always on Call',
+  },
+];
+
+const DEFAULT_COMPARISONS = [
+  {
+    feature: 'Local Guide Profile',
+    traverse: 'Certified indigenous tribal elders & local field naturalists',
+    others: 'Untrained city escorts unfamiliar with local terrain',
+  },
+  {
+    feature: 'Pricing Model',
+    traverse: '100% Transparent in whole BDT with zero trail surcharges',
+    others: 'Hidden fees for entry permits, driver meals, and fuel add-ons',
+  },
+  {
+    feature: 'Vehicle & Boat Safety',
+    traverse: 'Inspected 4x4 hill vehicles & life-vest equipped certified boats',
+    others: 'Unchecked rented third-party vehicles and overloaded dinghies',
+  },
+  {
+    feature: 'Environmental Ethics',
+    traverse: 'Strict Leave-No-Trace & non-negotiable waste repatriation',
+    others: 'Unregulated camp trash left in sensitive ecological zones',
+  },
+  {
+    feature: 'Emergency & Permitting',
+    traverse: 'Direct liaison with Baghaihat army convoy & forest rangers',
+    others: 'Travelers left to navigate military checkposts independently',
+  },
+  {
+    feature: 'Direct WhatsApp Support',
+    traverse: 'Instant human responses from trip architects (01627444330)',
+    others: 'Delayed ticketing email queues or unresponsive phone lines',
+  },
+];
+
 export default function WhyUsView() {
-  const whatsappUrl = 'https://wa.me/8801627444330?text=Hello%20Traverse%20BD!%20I%20would%20like%20to%20learn%20more%20about%20your%20guided%20expeditions.';
+  const [settings, setSettings] = useState<any>(null);
 
-  const CORE_PILLARS = [
-    {
-      icon: 'badge',
-      title: '100% Certified Local Indigenous Guides',
-      desc: 'We do not send generic city escorts. Every single trail is led by native tribal guides, river boatmen, and forest naturalists born and raised in that exact terrain. They understand the river currents, seasonal microclimates, and indigenous village customs.',
-      badge: 'Grassroots Authenticity',
-    },
-    {
-      icon: 'security',
-      title: 'Rigorous Fleet & Marine Safety Standards',
-      desc: 'Every 4x4 Chander Gari, high-altitude hill jeep, and coastal tourist vessel in our partner fleet undergoes comprehensive mechanical safety inspections. All maritime excursions carry BIWTA-approved life vests and certified navigational escorts.',
-      badge: 'Zero-Compromise Safety',
-    },
-    {
-      icon: 'price_check',
-      title: 'Transparent Whole BDT Pricing',
-      desc: 'Zero surprise checkpost fees, zero hidden toll surcharges, zero unexpected guide tips on the road. What you see is what you pay, clearly itemized in whole Bangladeshi Taka (BDT) with no credit card processing fees.',
-      badge: 'Honest Tourism',
-    },
-    {
-      icon: 'eco',
-      title: '70% Direct Community Reinvestment',
-      desc: 'We operate under strict Leave-No-Trace principles. Over 70% of tour operational expenses stay directly within host villages, funding local schools, solar microgrids, and forest patrol equipment.',
-      badge: 'Sustainable Impact',
-    },
-    {
-      icon: 'shield',
-      title: 'Army Escort & Convoy Coordination',
-      desc: 'All security checkpost clearances for Sajek Valley (Baghaihat/Dighinala military escorts) and armed Forest Department escorts for the Sundarbans mangrove core are handled proactively by our paperwork team.',
-      badge: 'Seamless Clearance',
-    },
-    {
-      icon: 'support_agent',
-      title: '24/7 Field Response Desks',
-      desc: 'With permanent operational desks in Dhaka, Chattogram, Cox’s Bazar, and Khulna, our trip coordinators monitor live satellite weather radar, road landslides, and ferry timetables to keep you safe at all times.',
-      badge: 'Always on Call',
-    },
-  ];
+  useEffect(() => {
+    fetch('/api/public/settings')
+      .then((res) => res.json())
+      .then((json) => {
+        if (json.data) setSettings(json.data);
+      })
+      .catch(() => {});
+  }, []);
 
-  const COMPARISONS = [
-    {
-      feature: 'Local Guide Profile',
-      traverse: 'Certified indigenous tribal elders & local field naturalists',
-      others: 'Untrained city escorts unfamiliar with local terrain',
-    },
-    {
-      feature: 'Pricing Model',
-      traverse: '100% Transparent in whole BDT with zero trail surcharges',
-      others: 'Hidden fees for entry permits, driver meals, and fuel add-ons',
-    },
-    {
-      feature: 'Vehicle & Boat Safety',
-      traverse: 'Inspected 4x4 hill vehicles & life-vest equipped certified boats',
-      others: 'Unchecked rented third-party vehicles and overloaded dinghies',
-    },
-    {
-      feature: 'Environmental Ethics',
-      traverse: 'Strict Leave-No-Trace & non-negotiable waste repatriation',
-      others: 'Unregulated camp trash left in sensitive ecological zones',
-    },
-    {
-      feature: 'Emergency & Permitting',
-      traverse: 'Direct liaison with Baghaihat army convoy & forest rangers',
-      others: 'Travelers left to navigate military checkposts independently',
-    },
-    {
-      feature: 'Direct WhatsApp Support',
-      traverse: 'Instant human responses from trip architects (01627444330)',
-      others: 'Delayed ticketing email queues or unresponsive phone lines',
-    },
-  ];
+  const whyUsTitle = settings?.why_us_title || 'Why Discerning Explorers Choose Traverse BD';
+  const whyUsSubtitle =
+    settings?.why_us_subtitle ||
+    'Traveling across Bangladesh should be safe, transparent, ecologically responsible, and deeply connected to local heritage. We eliminate predatory intermediaries to deliver authentic journeys across rivers, hills, and mangroves.';
+  const pillars =
+    settings?.why_us_pillars && settings.why_us_pillars.length > 0
+      ? settings.why_us_pillars
+      : DEFAULT_PILLARS;
+  const comparisons =
+    settings?.why_us_comparisons && settings.why_us_comparisons.length > 0
+      ? settings.why_us_comparisons
+      : DEFAULT_COMPARISONS;
+  const whatsappNumber = settings?.whatsapp_number || '8801627444330';
+  const whatsappUrl = `https://wa.me/${whatsappNumber}?text=Hello%20Traverse%20BD!%20I%20would%20like%20to%20learn%20more%20about%20your%20guided%20expeditions.`;
 
   return (
     <main className="space-y-16 pb-24 bg-surface">
@@ -94,11 +118,11 @@ export default function WhyUsView() {
           </div>
 
           <h1 className="text-3xl sm:text-5xl font-extrabold text-on-surface tracking-tight">
-            Why Discerning Explorers Choose Traverse BD
+            {whyUsTitle}
           </h1>
 
           <p className="text-sm sm:text-base text-on-surface-variant max-w-2xl mx-auto leading-relaxed">
-            Traveling across Bangladesh should be safe, transparent, ecologically responsible, and deeply connected to local heritage. We eliminate predatory intermediaries to deliver authentic journeys across rivers, hills, and mangroves.
+            {whyUsSubtitle}
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-4 pt-4">
@@ -131,7 +155,7 @@ export default function WhyUsView() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {CORE_PILLARS.map((pillar, idx) => (
+          {pillars.map((pillar: any, idx: number) => (
             <div
               key={idx}
               className="p-8 rounded-3xl bg-surface-container-lowest border border-surface-container shadow-sm hover:shadow-xl transition-all duration-300 css-tilt-card flex flex-col justify-between space-y-4"
@@ -176,7 +200,7 @@ export default function WhyUsView() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-surface-container">
-                {COMPARISONS.map((row, idx) => (
+                {comparisons.map((row: any, idx: number) => (
                   <tr key={idx} className="hover:bg-surface-container-low/50 transition-colors">
                     <td className="py-4 px-6 font-bold text-on-surface">{row.feature}</td>
                     <td className="py-4 px-6 text-primary font-semibold flex items-center gap-2">

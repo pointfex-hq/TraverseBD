@@ -11,7 +11,7 @@ import { generateWhatsAppInquiryUrl } from '../backend/services/whatsapp.service
 import { getPublishedDestinations, getDestinationBySlug } from '../backend/services/destinations.service.ts';
 import { getPublishedPackages, getPackageBySlug } from '../backend/services/packages.service.ts';
 import { getPublishedCategories } from '../backend/services/categories.service.ts';
-import { recordAnalyticsEvent } from '../backend/services/analytics.service.ts';
+import { recordAnalyticsEvent, getLocalAnalyticsSummary } from '../backend/services/analytics.service.ts';
 import { 
   adminLogin, 
   demoSuperAdminLogin,
@@ -38,7 +38,8 @@ import {
 import { 
   getAllAdminUsers, 
   createAdminUser, 
-  updateAdminUserRole 
+  updateAdminUserRole,
+  updateAdminUserProfile 
 } from '../backend/services/admin/admin-users.service.ts';
 import { 
   getAdminDashboardMetrics, 
@@ -176,12 +177,15 @@ async function runTestSuite() {
     locale: 'en',
   });
   assert(evResult.recorded === true, 'Analytics event recorded without error');
-  assert(evResult.totalForType >= 1, 'Analytics event counter incremented');
+  const summary = getLocalAnalyticsSummary();
+  assert(summary.breakdown.package_view >= 1, 'Analytics event counter incremented');
 
   // 8. ADMIN AUTHENTICATION & SESSIONS
   console.log('\n--- 8. Testing Admin Auth & RBAC ---');
-  const demoAuth = await adminLogin('hafizur@traversebd.com');
+  const superAdminEmail = process.env.ADMIN_EMAIL || 'admin@traversebd.com';
+  const demoAuth = await adminLogin(superAdminEmail);
   assert(demoAuth !== null && demoAuth.user.role === 'SUPER_ADMIN', 'Super Admin login successful');
+  assert(demoAuth.user.name === 'Shahidur Rahman Shishir', 'Default Super Admin is Shahidur Rahman Shishir');
   assert(demoAuth.token.length > 0, 'Admin session token issued');
 
   const oneClickDemo = demoSuperAdminLogin();
@@ -267,11 +271,24 @@ async function runTestSuite() {
     email: 'operations.lead@traversebd.com',
     name: 'Tamim Iqbal',
     role: 'ADMIN',
-  }, 'hafizur@traversebd.com');
+    password: 'StaffSecret2026!',
+  }, superAdminEmail);
   assert(newStaff.role === 'ADMIN' && newStaff.status === 'Active', 'New staff admin user created');
 
-  const elevatedStaff = updateAdminUserRole(newStaff.id, 'SUPER_ADMIN', 'hafizur@traversebd.com');
+  const staffLoginSuccess = await adminLogin('operations.lead@traversebd.com', 'StaffSecret2026!');
+  assert(staffLoginSuccess !== null && staffLoginSuccess.user.role === 'ADMIN', 'Staff admin can sign in with provisioned password');
+
+  const staffLoginFail = await adminLogin('operations.lead@traversebd.com', 'WrongPass!');
+  assert(staffLoginFail === null, 'Staff login with incorrect password rejected');
+
+  const elevatedStaff = updateAdminUserRole(newStaff.id, 'SUPER_ADMIN', superAdminEmail);
   assert(elevatedStaff !== null && elevatedStaff.role === 'SUPER_ADMIN', 'Staff role promoted to SUPER_ADMIN');
+
+  const updatedProfile = updateAdminUserProfile(newStaff.id, { name: 'Tamim Iqbal Khan', email: 'tamim.khan@traversebd.com', password: 'NewStaffPassword2026!' }, superAdminEmail);
+  assert(updatedProfile !== null && updatedProfile.name === 'Tamim Iqbal Khan' && updatedProfile.email === 'tamim.khan@traversebd.com', 'Admin user profile name, email, and password editable');
+
+  const loginWithNewPass = await adminLogin('tamim.khan@traversebd.com', 'NewStaffPassword2026!');
+  assert(loginWithNewPass !== null, 'Staff admin can sign in with updated password');
 
   // 13. ADMIN DASHBOARD METRICS & AUDIT LOGS
   console.log('\n--- 13. Testing Dashboard Metrics & Audit Trail ---');

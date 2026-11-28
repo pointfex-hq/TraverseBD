@@ -13,9 +13,6 @@ export async function verifyAdminSession(
   const token = bearer?.startsWith('Bearer ') ? bearer.slice(7) : cookie;
 
   if (!token) {
-    if (process.env.NODE_ENV !== 'production') {
-      return adminStore.users[0];
-    }
     return null;
   }
 
@@ -65,7 +62,7 @@ export async function adminLogin(
     if (!envUser) {
       const newAdmin: AdminUser = {
         id: 'usr-env-admin',
-        name: 'Master Administrator',
+        name: 'Shahidur Rahman Shishir',
         email: envAdminEmail,
         role: 'SUPER_ADMIN',
         status: 'Active',
@@ -99,6 +96,12 @@ export async function adminLogin(
     return null;
   }
 
+  // Validate staff account password
+  const expectedPassword = user.password || envAdminPassword;
+  if (password && password !== expectedPassword) {
+    return null;
+  }
+
   if (user.status !== 'Active') {
     throw new Error('This account has been deactivated. Contact Super Admin.');
   }
@@ -111,7 +114,7 @@ export async function adminLogin(
     user.role,
     'ADMIN_LOGIN',
     'auth',
-    'Successful admin login session established'
+    `Successful ${user.role} login session established`
   );
 
   return {

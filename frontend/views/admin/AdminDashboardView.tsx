@@ -94,67 +94,7 @@ export default function AdminDashboardView() {
         </div>
       </div>
 
-      {/* 2. QUICK ACTIONS */}
-      <div className="p-4 sm:p-6 rounded-2xl bg-slate-900/60 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-sm font-bold text-white">Operational Shortcuts</h2>
-          <p className="text-xs text-slate-400">
-            Manage packages, schedule departure batches, or review administrative access.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <Link
-            href="/admin/packages"
-            className="px-3 py-1.5 rounded-xl bg-primary hover:bg-primary/90 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition"
-          >
-            <span className="material-symbols-outlined text-[16px]">tour</span>
-            <span>Packages</span>
-          </Link>
-
-          <Link
-            href="/admin/destinations"
-            className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1.5 border border-slate-700 transition"
-          >
-            <span className="material-symbols-outlined text-[16px]">location_on</span>
-            <span>Destinations</span>
-          </Link>
-
-          <Link
-            href="/admin/gallery"
-            className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1.5 border border-slate-700 transition"
-          >
-            <span className="material-symbols-outlined text-[16px]">photo_library</span>
-            <span>Gallery</span>
-          </Link>
-
-          <Link
-            href="/admin/blogs"
-            className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1.5 border border-slate-700 transition"
-          >
-            <span className="material-symbols-outlined text-[16px]">article</span>
-            <span>Blogs</span>
-          </Link>
-
-          <Link
-            href="/admin/settings"
-            className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1.5 border border-slate-700 transition"
-          >
-            <span className="material-symbols-outlined text-[16px]">tune</span>
-            <span>Settings</span>
-          </Link>
-
-          <Link
-            href="/admin/users"
-            className="px-3 py-1.5 rounded-xl bg-purple-600/20 hover:bg-purple-600/30 text-purple-300 text-xs font-bold flex items-center gap-1.5 border border-purple-500/30 transition"
-          >
-            <span className="material-symbols-outlined text-[16px]">manage_accounts</span>
-            <span>Staff</span>
-          </Link>
-        </div>
-      </div>
-
-      {/* 3. RECENT SECURITY AUDIT TRAIL */}
+      {/* 2. RECENT SECURITY AUDIT TRAIL */}
       <div className="rounded-2xl bg-slate-900 border border-slate-800 overflow-hidden shadow-sm space-y-4 p-4 sm:p-6">
         <div className="flex items-center justify-between pb-3 border-b border-slate-800">
           <div>
