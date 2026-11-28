@@ -55,19 +55,25 @@ console.log('\nTesting connection to Supabase PostgreSQL...');
 const start = Date.now();
 
 try {
-  const { data, error } = await client.from('site_settings').select('count', { count: 'exact', head: true });
+  const { data, error } = await client.from('site_settings').select('id').limit(1);
   const latency = Date.now() - start;
 
   if (error) {
-    console.log(`❌ Database Query Error (${latency}ms):`, error.message);
-    if (error.code === '42P01') {
-      console.log('💡 Note: Relation does not exist yet. Please run the SQL migration in Supabase SQL Editor:');
-      console.log('   File: supabase/migrations/20261121000001_initial_schema.sql');
-    }
+    console.log(`\n⚠️  PostgreSQL Database Connected, BUT tables not created yet (${latency}ms).`);
+    console.log(`Error: ${error.message} (${error.code || 'PGRST205'})`);
+    console.log('\n👉 Quick 1-Minute Setup in Supabase:');
+    console.log('1. Open your project SQL Editor:');
+    console.log('   https://supabase.com/dashboard/project/ychwrbxuatputhmsukwb/sql/new');
+    console.log('2. Copy & paste the contents of:');
+    console.log('   supabase/migrations/20261121000001_initial_schema.sql');
+    console.log('   and click "RUN".');
+    console.log('3. Then paste the contents of:');
+    console.log('   supabase/migrations/20261121000002_seed_data.sql');
+    console.log('   and click "RUN".');
     process.exit(1);
   }
 
-  console.log(`✅ SUCCESS: Connected to Supabase PostgreSQL (${latency}ms)`);
+  console.log(`\n✅ SUCCESS: Connected to Supabase PostgreSQL (${latency}ms)`);
   console.log('Database tables are ready and accessible.');
 } catch (err) {
   console.log('❌ Connection failed:', err.message);
