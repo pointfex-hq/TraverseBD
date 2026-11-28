@@ -11,6 +11,17 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isCheckingAuth, setIsCheckingAuth] = useState(true);
+  const [currentUser, setCurrentUser] = useState<any>(null);
+
+  useEffect(() => {
+    const handleUserUpdated = (e: any) => {
+      if (e.detail) {
+        setCurrentUser((prev: any) => (prev?.id === e.detail.id ? { ...prev, ...e.detail } : prev));
+      }
+    };
+    window.addEventListener('admin-user-updated', handleUserUpdated);
+    return () => window.removeEventListener('admin-user-updated', handleUserUpdated);
+  }, []);
 
   useEffect(() => {
     if (pathname === '/admin/login') {
@@ -33,6 +44,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           return;
         }
         if (isMounted) {
+          setCurrentUser(json.data.user);
           setIsAuthenticated(true);
         }
       } catch {
@@ -94,6 +106,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         <AdminHeader
           title={getPageTitle()}
           subtitle="TraverseBD Operations & Control Center"
+          currentUser={currentUser || undefined}
           onToggleMobileSidebar={() => setIsMobileSidebarOpen(!isMobileSidebarOpen)}
         />
         <main className="flex-1 overflow-y-auto min-w-0">{children}</main>

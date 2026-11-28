@@ -52,6 +52,15 @@ export default function AdminUsersView() {
 
   useEffect(() => {
     loadUsers();
+
+    const handleUserUpdated = (e: any) => {
+      if (e.detail) {
+        setUsers((prev) => prev.map((u) => (u.id === e.detail.id ? { ...u, ...e.detail } : u)));
+        setCurrentUser((prev) => (prev?.id === e.detail.id ? { ...prev, ...e.detail } : prev));
+      }
+    };
+    window.addEventListener('admin-user-updated', handleUserUpdated);
+    return () => window.removeEventListener('admin-user-updated', handleUserUpdated);
   }, []);
 
   const isSuperAdmin = currentUser?.role === 'SUPER_ADMIN';
@@ -105,12 +114,14 @@ export default function AdminUsersView() {
       });
       const data = await res.json();
       if (data.success) {
+        const updatedUser = data.data?.user || { ...editingUser, name: editName.trim(), email: editEmail.trim() };
         setUsers((prev) =>
-          prev.map((u) => (u.id === editingUser.id ? { ...u, name: editName.trim(), email: editEmail.trim() } : u))
+          prev.map((u) => (u.id === editingUser.id ? updatedUser : u))
         );
-        if (currentUser && currentUser.id === editingUser.id) {
-          setCurrentUser({ ...currentUser, name: editName.trim(), email: editEmail.trim() });
+        if (currentUser && (currentUser.id === editingUser.id || currentUser.email.toLowerCase() === editingUser.email.toLowerCase())) {
+          setCurrentUser(updatedUser);
         }
+        window.dispatchEvent(new CustomEvent('admin-user-updated', { detail: updatedUser }));
         setEditingUser(null);
         setEditPassword('');
       } else {
