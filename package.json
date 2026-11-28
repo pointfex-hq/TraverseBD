@@ -9,7 +9,7 @@
     "lint": "next lint",
     "db:test": "node scripts/test-connection.mjs",
     "test:cloudinary": "node scripts/test-cloudinary.mjs",
-    "test:backend": "npx tsx scripts/test-backend.mjs"
+    "test:backend": "npx -y tsx scripts/test-backend.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.46.2",

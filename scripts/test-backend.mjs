@@ -11,7 +11,7 @@ import { generateWhatsAppInquiryUrl } from '../backend/services/whatsapp.service
 import { getPublishedDestinations, getDestinationBySlug } from '../backend/services/destinations.service.ts';
 import { getPublishedPackages, getPackageBySlug } from '../backend/services/packages.service.ts';
 import { getPublishedCategories } from '../backend/services/categories.service.ts';
-import { recordAnalyticsEvent } from '../backend/services/analytics.service.ts';
+import { recordAnalyticsEvent, getLocalAnalyticsSummary } from '../backend/services/analytics.service.ts';
 import { 
   adminLogin, 
   demoSuperAdminLogin,
@@ -176,7 +176,8 @@ async function runTestSuite() {
     locale: 'en',
   });
   assert(evResult.recorded === true, 'Analytics event recorded without error');
-  assert(evResult.totalForType >= 1, 'Analytics event counter incremented');
+  const summary = getLocalAnalyticsSummary();
+  assert(summary.breakdown.package_view >= 1, 'Analytics event counter incremented');
 
   // 8. ADMIN AUTHENTICATION & SESSIONS
   console.log('\n--- 8. Testing Admin Auth & RBAC ---');
