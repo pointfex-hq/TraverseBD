@@ -220,36 +220,47 @@ ALTER TABLE public.admin_profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.audit_logs ENABLE ROW LEVEL SECURITY;
 
 -- Public can read published content
+DROP POLICY IF EXISTS "Public can view published destinations" ON public.destinations;
 CREATE POLICY "Public can view published destinations" ON public.destinations
     FOR SELECT USING (status = 'published');
 
+DROP POLICY IF EXISTS "Public can view published categories" ON public.categories;
 CREATE POLICY "Public can view published categories" ON public.categories
     FOR SELECT USING (status = 'published');
 
+DROP POLICY IF EXISTS "Public can view published packages" ON public.packages;
 CREATE POLICY "Public can view published packages" ON public.packages
     FOR SELECT USING (status = 'published');
 
+DROP POLICY IF EXISTS "Public can view package images" ON public.package_images;
 CREATE POLICY "Public can view package images" ON public.package_images
     FOR SELECT USING (EXISTS (SELECT 1 FROM public.packages p WHERE p.id = package_images.package_id AND p.status = 'published'));
 
+DROP POLICY IF EXISTS "Public can view itinerary days" ON public.itinerary_days;
 CREATE POLICY "Public can view itinerary days" ON public.itinerary_days
     FOR SELECT USING (EXISTS (SELECT 1 FROM public.packages p WHERE p.id = itinerary_days.package_id AND p.status = 'published'));
 
+DROP POLICY IF EXISTS "Public can view package items" ON public.package_items;
 CREATE POLICY "Public can view package items" ON public.package_items
     FOR SELECT USING (EXISTS (SELECT 1 FROM public.packages p WHERE p.id = package_items.package_id AND p.status = 'published'));
 
+DROP POLICY IF EXISTS "Public can view package departures" ON public.package_departures;
 CREATE POLICY "Public can view package departures" ON public.package_departures
     FOR SELECT USING (EXISTS (SELECT 1 FROM public.packages p WHERE p.id = package_departures.package_id AND p.status = 'published'));
 
+DROP POLICY IF EXISTS "Public can view published gallery images" ON public.gallery_images;
 CREATE POLICY "Public can view published gallery images" ON public.gallery_images
     FOR SELECT USING (status = 'published');
 
+DROP POLICY IF EXISTS "Public can view published blog posts" ON public.blog_posts;
 CREATE POLICY "Public can view published blog posts" ON public.blog_posts
     FOR SELECT USING (status = 'published');
 
+DROP POLICY IF EXISTS "Public can view published testimonials" ON public.testimonials;
 CREATE POLICY "Public can view published testimonials" ON public.testimonials
     FOR SELECT USING (status = 'published');
 
+DROP POLICY IF EXISTS "Public can view site settings" ON public.site_settings;
 CREATE POLICY "Public can view site settings" ON public.site_settings
     FOR SELECT USING (true);
 -- =====================================================================
