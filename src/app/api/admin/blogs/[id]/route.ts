@@ -22,7 +22,7 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
     }
 
     const { id } = await params;
-    const blog = getAdminBlogById(id);
+    const blog = await getAdminBlogById(id);
     if (!blog) {
       return errorResponse('Blog post not found', 'NOT_FOUND', 404);
     }

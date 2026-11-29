@@ -5,6 +5,7 @@ import { getBlogBySlug, getPublishedBlogs } from '@backend/services/blogs.servic
 import { adminStore } from '@backend/data/admin-mock-data';
 
 export const dynamic = 'force-dynamic';
+export const revalidate = 0;
 
 interface BlogDetailPageProps {
   params: Promise<{

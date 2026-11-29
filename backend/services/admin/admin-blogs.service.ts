@@ -29,38 +29,76 @@ export async function getAllAdminBlogs(): Promise<BlogItem[]> {
     try {
       const { data, error } = await supabase
         .from('blog_posts')
-        .select('*')
+        .select('*, destinations(slug)')
         .order('published_at', { ascending: false });
 
-      if (!error && data && data.length > 0) {
+      if (!error && data) {
         const mapped = data.map((d: any) => ({
           id: d.id,
           slug: d.slug,
           title_en: d.title_en,
-          title_bn: d.title_bn,
+          title_bn: d.title_bn || d.title_en,
           excerpt_en: d.excerpt_en,
-          excerpt_bn: d.excerpt_bn,
+          excerpt_bn: d.excerpt_bn || d.excerpt_en,
           content_en: d.content_en,
-          content_bn: d.content_bn,
+          content_bn: d.content_bn || d.content_en,
           cover_image_url: d.cover_image_url,
-          destination_slug: d.destination_slug,
-          read_time: d.reading_time_minutes ? `${d.reading_time_minutes} min read` : '5 min read',
+          destination_slug: d.destinations?.slug || undefined,
+          read_time: '5 min read',
           status: d.status || 'published',
           published_at: d.published_at || d.created_at,
-          is_featured: !!d.is_featured,
+          is_featured: false,
         }));
         adminStore.blogs = mapped as BlogItem[];
         return mapped as BlogItem[];
       }
-    } catch {
-      // fallback
+    } catch (e) {
+      console.error('Failed to fetch blogs from Supabase', e);
     }
   }
   return adminStore.blogs;
 }
 
-export function getAdminBlogById(id: string): BlogItem | null {
-  return adminStore.blogs.find((b) => b.id === id) || null;
+export async function getAdminBlogById(id: string): Promise<BlogItem | null> {
+  const local = adminStore.blogs.find((b) => b.id === id || b.slug === id);
+  if (local) return local;
+
+  const supabase = getAdminClient();
+  if (supabase) {
+    try {
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+      let query = supabase.from('blog_posts').select('*, destinations(slug)');
+      if (isUuid) {
+        query = query.eq('id', id);
+      } else {
+        query = query.or(`slug.eq.${id},id.eq.${id}`);
+      }
+
+      const { data, error } = await query.maybeSingle();
+      if (!error && data) {
+        return {
+          id: data.id,
+          slug: data.slug,
+          title_en: data.title_en,
+          title_bn: data.title_bn || data.title_en,
+          excerpt_en: data.excerpt_en,
+          excerpt_bn: data.excerpt_bn || data.excerpt_en,
+          content_en: data.content_en,
+          content_bn: data.content_bn || data.content_en,
+          cover_image_url: data.cover_image_url,
+          destination_slug: data.destinations?.slug || undefined,
+          read_time: '5 min read',
+          status: data.status || 'published',
+          published_at: data.published_at || data.created_at,
+          is_featured: false,
+        } as BlogItem;
+      }
+    } catch {
+      // fallback
+    }
+  }
+
+  return null;
 }
 
 export async function createAdminBlog(
@@ -88,8 +126,11 @@ export async function createAdminBlog(
     id: `blog-${Date.now()}`,
     slug,
     title_en: input.title_en.trim(),
+    title_bn: input.title_en.trim(),
     excerpt_en: input.excerpt_en.trim(),
+    excerpt_bn: input.excerpt_en.trim(),
     content_en: input.content_en.trim(),
+    content_bn: input.content_en.trim(),
     cover_image_url:
       input.cover_image_url?.trim() ||
       'https://images.unsplash.com/photo-1596895111956-bf1cf0599ce5?q=80&w=1200&auto=format&fit=crop',
@@ -106,23 +147,35 @@ export async function createAdminBlog(
   const supabase = getAdminClient();
   if (supabase) {
     try {
+      let destinationId: string | null = null;
+      if (newBlog.destination_slug) {
+        const { data: dData } = await supabase
+          .from('destinations')
+          .select('id')
+          .eq('slug', newBlog.destination_slug)
+          .maybeSingle();
+        if (dData?.id) destinationId = dData.id;
+      }
+
+      // ONLY include columns that exist in public.blog_posts table schema
       const payload: any = {
         slug: newBlog.slug,
         title_en: newBlog.title_en,
-        title_bn: newBlog.title_bn || '',
+        title_bn: newBlog.title_bn,
         excerpt_en: newBlog.excerpt_en,
-        excerpt_bn: newBlog.excerpt_bn || '',
+        excerpt_bn: newBlog.excerpt_bn,
         content_en: newBlog.content_en,
-        content_bn: newBlog.content_bn || '',
+        content_bn: newBlog.content_bn,
         cover_image_url: newBlog.cover_image_url,
-        is_featured: newBlog.is_featured,
+        destination_id: destinationId,
         status: newBlog.status,
-        reading_time_minutes: parseInt(newBlog.read_time || '5') || 5,
         published_at: newBlog.published_at,
       };
       const { data, error } = await supabase.from('blog_posts').insert(payload).select().single();
       if (!error && data?.id) {
         newBlog.id = data.id;
+      } else if (error) {
+        console.error('Failed to sync blog to Supabase:', error);
       }
     } catch (e) {
       console.error('Failed to sync blog to Supabase', e);
@@ -153,7 +206,7 @@ export async function updateAdminBlog(
   let slug = existing ? existing.slug : id;
   if (updates.slug && updates.slug !== slug) {
     const formattedSlug = generateSlug(updates.slug);
-    if (adminStore.blogs.some((b) => b.id !== id && b.slug === formattedSlug)) {
+    if (adminStore.blogs.some((b) => b.id !== id && b.slug !== id && b.slug === formattedSlug)) {
       throw new Error(`A blog post with slug "${formattedSlug}" already exists.`);
     }
     slug = formattedSlug;
@@ -194,17 +247,39 @@ export async function updateAdminBlog(
   const supabase = getAdminClient();
   if (supabase) {
     try {
-      const updatePayload: any = {};
-      if (updates.title_en) updatePayload.title_en = updates.title_en;
-      if (updates.slug) updatePayload.slug = slug;
-      if (updates.excerpt_en) updatePayload.excerpt_en = updates.excerpt_en;
-      if (updates.content_en) updatePayload.content_en = updates.content_en;
-      if (updates.cover_image_url) updatePayload.cover_image_url = updates.cover_image_url;
-      if (updates.status) updatePayload.status = updates.status;
-      if (updates.is_featured !== undefined) updatePayload.is_featured = updates.is_featured;
-      if (updates.read_time) updatePayload.reading_time_minutes = parseInt(updates.read_time) || 5;
-
       const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+      const updatePayload: any = {
+        updated_at: new Date().toISOString(),
+      };
+      if (updates.title_en) {
+        updatePayload.title_en = updates.title_en.trim();
+        updatePayload.title_bn = updates.title_en.trim();
+      }
+      if (updates.slug) updatePayload.slug = slug;
+      if (updates.excerpt_en) {
+        updatePayload.excerpt_en = updates.excerpt_en.trim();
+        updatePayload.excerpt_bn = updates.excerpt_en.trim();
+      }
+      if (updates.content_en) {
+        updatePayload.content_en = updates.content_en.trim();
+        updatePayload.content_bn = updates.content_en.trim();
+      }
+      if (updates.cover_image_url) updatePayload.cover_image_url = updates.cover_image_url.trim();
+      if (updates.status) updatePayload.status = updates.status;
+
+      if (updates.destination_slug !== undefined) {
+        if (updates.destination_slug) {
+          const { data: dData } = await supabase
+            .from('destinations')
+            .select('id')
+            .eq('slug', updates.destination_slug)
+            .maybeSingle();
+          updatePayload.destination_id = dData?.id || null;
+        } else {
+          updatePayload.destination_id = null;
+        }
+      }
+
       if (isUuid) {
         await supabase.from('blog_posts').update(updatePayload).eq('id', id);
       } else {
@@ -273,10 +348,11 @@ export async function toggleBlogStatus(
   if (supabase) {
     try {
       const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+      const updateData = { status: newStatus, updated_at: new Date().toISOString() };
       if (isUuid) {
-        await supabase.from('blog_posts').update({ status: newStatus }).eq('id', id);
+        await supabase.from('blog_posts').update(updateData).eq('id', id);
       } else {
-        await supabase.from('blog_posts').update({ status: newStatus }).eq('slug', blog?.slug || id);
+        await supabase.from('blog_posts').update(updateData).eq('slug', blog?.slug || id);
       }
     } catch (e) {
       console.error('Failed to toggle blog status in Supabase', e);

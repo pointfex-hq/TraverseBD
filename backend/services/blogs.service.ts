@@ -50,12 +50,12 @@ export const MOCK_BLOGS: BlogPost[] = [
 ];
 
 export async function getPublishedBlogs(options?: { destinationSlug?: string; limit?: number }) {
-  const supabase = createServerClient() || getAdminClient();
+  const supabase = getAdminClient() || createServerClient();
   if (supabase) {
     try {
       let query = supabase
         .from('blog_posts')
-        .select('*')
+        .select('*, destinations(slug)')
         .eq('status', 'published')
         .order('published_at', { ascending: false });
 
@@ -65,22 +65,25 @@ export async function getPublishedBlogs(options?: { destinationSlug?: string; li
 
       const { data, error } = await query;
       if (!error && data && data.length > 0) {
-        const mapped = data.map((d: any) => ({
+        let mapped = data.map((d: any) => ({
           id: d.id,
           slug: d.slug,
           title_en: d.title_en,
-          title_bn: d.title_bn,
+          title_bn: d.title_bn || d.title_en,
           excerpt_en: d.excerpt_en,
-          excerpt_bn: d.excerpt_bn,
+          excerpt_bn: d.excerpt_bn || d.excerpt_en,
           content_en: d.content_en,
-          content_bn: d.content_bn,
+          content_bn: d.content_bn || d.content_en,
           cover_image_url: d.cover_image_url,
-          destination_slug: d.destination_slug,
-          read_time: d.reading_time_minutes ? `${d.reading_time_minutes} min read` : '5 min read',
+          destination_slug: d.destinations?.slug || d.destination_slug,
+          read_time: '5 min read',
           status: d.status,
           published_at: d.published_at,
-          is_featured: !!d.is_featured,
+          is_featured: false,
         }));
+        if (options?.destinationSlug) {
+          mapped = mapped.filter((b) => b.destination_slug === options.destinationSlug);
+        }
         return { data: mapped as BlogPost[], error: null };
       }
     } catch {
@@ -100,15 +103,22 @@ export async function getPublishedBlogs(options?: { destinationSlug?: string; li
 }
 
 export async function getBlogBySlug(slug: string) {
-  const supabase = createServerClient() || getAdminClient();
+  const supabase = getAdminClient() || createServerClient();
   if (supabase) {
     try {
-      const { data, error } = await supabase
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(slug);
+      let query = supabase
         .from('blog_posts')
-        .select('*')
-        .eq('slug', slug)
-        .eq('status', 'published')
-        .single();
+        .select('*, destinations(slug)')
+        .eq('status', 'published');
+
+      if (isUuid) {
+        query = query.or(`slug.eq.${slug},id.eq.${slug}`);
+      } else {
+        query = query.eq('slug', slug);
+      }
+
+      const { data, error } = await query.maybeSingle();
 
       if (!error && data) {
         return {
@@ -116,17 +126,17 @@ export async function getBlogBySlug(slug: string) {
             id: data.id,
             slug: data.slug,
             title_en: data.title_en,
-            title_bn: data.title_bn,
+            title_bn: data.title_bn || data.title_en,
             excerpt_en: data.excerpt_en,
-            excerpt_bn: data.excerpt_bn,
+            excerpt_bn: data.excerpt_bn || data.excerpt_en,
             content_en: data.content_en,
-            content_bn: data.content_bn,
+            content_bn: data.content_bn || data.content_en,
             cover_image_url: data.cover_image_url,
-            destination_slug: data.destination_slug,
-            read_time: data.reading_time_minutes ? `${data.reading_time_minutes} min read` : '5 min read',
+            destination_slug: data.destinations?.slug || data.destination_slug,
+            read_time: '5 min read',
             status: data.status,
             published_at: data.published_at,
-            is_featured: !!data.is_featured,
+            is_featured: false,
           } as BlogPost,
           error: null,
         };
@@ -137,6 +147,6 @@ export async function getBlogBySlug(slug: string) {
   }
 
   const source = (adminStore.blogs && adminStore.blogs.length > 0) ? adminStore.blogs : MOCK_BLOGS;
-  const found = source.find((b) => b.slug === slug && b.status === 'published');
+  const found = source.find((b) => (b.slug === slug || b.id === slug) && b.status === 'published');
   return { data: found || null, error: found ? null : 'Blog post not found' };
 }

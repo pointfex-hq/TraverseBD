@@ -3,6 +3,7 @@ import BlogView from '@frontend/views/BlogView';
 import { getPublishedBlogs } from '@backend/services/blogs.service';
 
 export const dynamic = 'force-dynamic';
+export const revalidate = 0;
 
 export const metadata = {
   title: 'Traveler Journal & Expert Field Guides — Traverse BD',
