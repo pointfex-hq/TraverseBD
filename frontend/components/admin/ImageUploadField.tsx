@@ -65,7 +65,7 @@ export default function ImageUploadField({
       const json = await res.json();
 
       if (!res.ok || !json.data) {
-        throw new Error(json.error || 'Failed to upload image.');
+        throw new Error(json.error?.message || (typeof json.error === 'string' ? json.error : 'Failed to upload image.'));
       }
 
       const { url, public_id, notice: serverNotice } = json.data;
@@ -140,6 +140,15 @@ export default function ImageUploadField({
         </div>
       ) : (
         <div className="space-y-2">
+          {/* Always mounted in DOM so fileInputRef.current is never null */}
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/avif,image/gif"
+            onChange={handleFileChange}
+            className="hidden"
+          />
+
           {value ? (
             /* Image Preview Card */
             <div className="relative group rounded-2xl overflow-hidden border border-surface-container bg-surface-container-low p-2 flex items-center gap-3">
@@ -172,7 +181,7 @@ export default function ImageUploadField({
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="px-2.5 py-1.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface text-xs font-semibold transition"
+                  className="px-2.5 py-1.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface text-xs font-semibold transition cursor-pointer"
                   title="Replace with another file"
                 >
                   Change
@@ -180,7 +189,7 @@ export default function ImageUploadField({
                 <button
                   type="button"
                   onClick={handleRemove}
-                  className="p-1.5 rounded-lg text-error hover:bg-error-container/40 transition"
+                  className="p-1.5 rounded-lg text-error hover:bg-error-container/40 transition cursor-pointer"
                   title="Remove image"
                 >
                   <span className="material-symbols-outlined text-[18px]">delete</span>
@@ -203,14 +212,6 @@ export default function ImageUploadField({
                   : 'border-surface-container hover:border-primary/60 bg-surface-container-low hover:bg-surface-container'
               } ${isUploading ? 'opacity-60 pointer-events-none' : ''}`}
             >
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/jpeg,image/png,image/webp,image/avif,image/gif"
-                onChange={handleFileChange}
-                className="hidden"
-              />
-
               {isUploading ? (
                 <div className="flex flex-col items-center gap-2 py-2">
                   <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
