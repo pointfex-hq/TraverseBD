@@ -22,7 +22,7 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
     }
 
     const { id } = await params;
-    const updated = toggleGalleryStatus(id, admin.email);
+    const updated = await toggleGalleryStatus(id, admin.email);
 
     if (!updated) {
       return errorResponse('Gallery photo not found', 'NOT_FOUND', 404);
@@ -43,7 +43,7 @@ export async function PUT(request: NextRequest, { params }: RouteContext) {
 
     const { id } = await params;
     const body = await request.json();
-    const updated = updateAdminGalleryItem(id, body, admin.email);
+    const updated = await updateAdminGalleryItem(id, body, admin.email);
 
     if (!updated) {
       return errorResponse('Gallery photo not found', 'NOT_FOUND', 404);
@@ -63,7 +63,7 @@ export async function DELETE(request: NextRequest, { params }: RouteContext) {
     }
 
     const { id } = await params;
-    const success = deleteAdminGalleryItem(id, admin.email);
+    const success = await deleteAdminGalleryItem(id, admin.email);
     if (!success) {
       return errorResponse('Gallery photo not found', 'NOT_FOUND', 404);
     }

@@ -1,4 +1,5 @@
 import { createServerClient } from '@backend/database/server';
+import { getAdminClient } from '@backend/database/admin';
 import { Destination } from '@backend/types/database.types';
 import { adminStore } from '@backend/data/admin-mock-data';
 
@@ -9,7 +10,7 @@ export interface DestinationsFilterOptions {
 }
 
 export async function getPublishedDestinations(options: DestinationsFilterOptions = {}) {
-  const supabase = createServerClient();
+  const supabase = createServerClient() || getAdminClient();
 
   if (supabase) {
     try {
@@ -57,7 +58,7 @@ export async function getPublishedDestinations(options: DestinationsFilterOption
 }
 
 export async function getDestinationBySlug(slug: string) {
-  const supabase = createServerClient();
+  const supabase = createServerClient() || getAdminClient();
 
   if (supabase) {
     try {

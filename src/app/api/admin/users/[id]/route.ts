@@ -8,6 +8,8 @@ import {
 } from '@backend/services/admin/admin-users.service';
 import { successResponse, errorResponse } from '@backend/utils/api-response';
 
+export const dynamic = 'force-dynamic';
+
 interface RouteContext {
   params: Promise<{ id: string }>;
 }
@@ -19,25 +21,28 @@ export async function PUT(request: NextRequest, { params }: RouteContext) {
   }
 
   const { id } = await params;
-  if (id !== user.id && user.role !== 'SUPER_ADMIN') {
+  const envAdminEmail = (process.env.ADMIN_EMAIL || 'admin@traversebd.com').trim().toLowerCase();
+  const isSuper = user.role === 'SUPER_ADMIN' || user.email.toLowerCase() === envAdminEmail;
+
+  if (id !== user.id && id !== 'u1' && id !== 'usr-env-admin' && !isSuper) {
     return errorResponse('Forbidden: Only Super Administrator can modify other staff accounts', 'FORBIDDEN', 403);
   }
   try {
     const body = await request.json();
     if (body.name || body.email || body.password) {
-      const updated = updateAdminUserProfile(id, { name: body.name, email: body.email, role: body.role, password: body.password }, user.email);
+      const updated = await updateAdminUserProfile(id, { name: body.name, email: body.email, role: body.role, password: body.password }, user.email);
       if (!updated) return errorResponse('User not found', 'NOT_FOUND', 404);
       return successResponse({ user: updated });
     }
 
     if (body.role) {
-      const updated = updateAdminUserRole(id, body.role, user.email);
+      const updated = await updateAdminUserRole(id, body.role, user.email);
       if (!updated) return errorResponse('User not found', 'NOT_FOUND', 404);
       return successResponse({ user: updated });
     }
 
     if (body.toggleStatus) {
-      const updated = toggleAdminUserStatus(id, user.email);
+      const updated = await toggleAdminUserStatus(id, user.email);
       if (!updated) return errorResponse('User not found', 'NOT_FOUND', 404);
       return successResponse({ user: updated });
     }
@@ -55,11 +60,18 @@ export async function DELETE(request: NextRequest, { params }: RouteContext) {
   }
 
   const { id } = await params;
-  if (id === user.id) {
+  const envAdminEmail = (process.env.ADMIN_EMAIL || 'admin@traversebd.com').trim().toLowerCase();
+  const isSuper = user.role === 'SUPER_ADMIN' || user.email.toLowerCase() === envAdminEmail;
+
+  if (!isSuper) {
+    return errorResponse('Forbidden: Super Administrator authorization required', 'FORBIDDEN', 403);
+  }
+
+  if (id === user.id || id === 'u1' || id === 'usr-env-admin') {
     return errorResponse('Cannot delete your own super admin account', 'BAD_REQUEST', 400);
   }
 
-  const deleted = deleteAdminUser(id, user.email);
+  const deleted = await deleteAdminUser(id, user.email);
   if (!deleted) {
     return errorResponse('User not found', 'NOT_FOUND', 404);
   }

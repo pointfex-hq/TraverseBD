@@ -1,6 +1,8 @@
 import React from 'react';
 import WhyUsView from '@frontend/views/WhyUsView';
 
+export const dynamic = 'force-dynamic';
+
 export const metadata = {
   title: 'Why Choose Traverse BD — Safe, Certified & Community-First Expeditions',
   description:

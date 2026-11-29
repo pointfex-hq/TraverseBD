@@ -3,6 +3,8 @@ import { verifyAdminSession } from '@backend/services/admin/admin-auth.service';
 import { updateAdminDestination, deleteAdminDestination } from '@backend/services/admin/admin-destinations.service';
 import { successResponse, errorResponse } from '@backend/utils/api-response';
 
+export const dynamic = 'force-dynamic';
+
 interface RouteContext {
   params: Promise<{ id: string }>;
 }
@@ -16,7 +18,7 @@ export async function PUT(request: NextRequest, { params }: RouteContext) {
   const { id } = await params;
   try {
     const body = await request.json();
-    const updated = updateAdminDestination(id, body, user.email);
+    const updated = await updateAdminDestination(id, body, user.email);
     if (!updated) {
       return errorResponse('Destination not found', 'NOT_FOUND', 404);
     }
@@ -33,7 +35,7 @@ export async function DELETE(request: NextRequest, { params }: RouteContext) {
   }
 
   const { id } = await params;
-  const deleted = deleteAdminDestination(id, user.email);
+  const deleted = await deleteAdminDestination(id, user.email);
   if (!deleted) {
     return errorResponse('Destination not found', 'NOT_FOUND', 404);
   }

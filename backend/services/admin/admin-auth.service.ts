@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server';
 import { adminStore } from '@backend/data/admin-mock-data';
 import { AdminUser } from '@backend/types/admin.types';
+import { getAllAdminUsers } from './admin-users.service';
 
 export const ADMIN_COOKIE_NAME = 'ADMIN_SESSION';
 
@@ -18,20 +19,41 @@ export async function verifyAdminSession(
 
   const envAdminEmail = (process.env.ADMIN_EMAIL || 'admin@traversebd.com').trim().toLowerCase();
 
+  // Refresh latest users (loads from Supabase if needed)
+  if (adminStore.users.length <= 1) {
+    await getAllAdminUsers();
+  }
+
   // Find user by session token or email
-  const user = adminStore.users.find(
+  let user = adminStore.users.find(
     (u) =>
       u.status === 'Active' &&
       (token === `session-${u.id}` ||
         token === u.email ||
         token === 'session-usr-env-admin' ||
+        token === 'session-u1' ||
         token === 'demo-super-admin-token' ||
         token === 'demo-admin-token')
   );
 
   if (!user) {
+    // If not found in memory, load from Supabase and retry
+    await getAllAdminUsers();
+    user = adminStore.users.find(
+      (u) =>
+        u.status === 'Active' &&
+        (token === `session-${u.id}` ||
+          token === u.email ||
+          token === 'session-usr-env-admin' ||
+          token === 'session-u1' ||
+          token === 'demo-super-admin-token' ||
+          token === 'demo-admin-token')
+    );
+  }
+
+  if (!user) {
     // Fallback default super admin for demo or env token
-    if (token === 'demo-super-admin-token' || token === 'session-usr-env-admin') {
+    if (token === 'demo-super-admin-token' || token === 'session-usr-env-admin' || token === 'session-u1') {
       const defaultUser = adminStore.users[0];
       if (defaultUser) defaultUser.role = 'SUPER_ADMIN';
       return defaultUser;

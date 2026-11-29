@@ -8,6 +8,8 @@ import {
 } from '@backend/services/admin/admin-packages.service';
 import { successResponse, errorResponse } from '@backend/utils/api-response';
 
+export const dynamic = 'force-dynamic';
+
 interface RouteContext {
   params: Promise<{ id: string }>;
 }
@@ -36,7 +38,7 @@ export async function PUT(request: NextRequest, { params }: RouteContext) {
   const { id } = await params;
   try {
     const body = await request.json();
-    const updated = updateAdminPackage(id, body, user.email);
+    const updated = await updateAdminPackage(id, body, user.email);
     if (!updated) {
       return errorResponse('Package not found', 'NOT_FOUND', 404);
     }
@@ -53,7 +55,7 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
   }
 
   const { id } = await params;
-  const toggled = togglePackageStatus(id, user.email);
+  const toggled = await togglePackageStatus(id, user.email);
   if (!toggled) {
     return errorResponse('Package not found', 'NOT_FOUND', 404);
   }
@@ -68,7 +70,7 @@ export async function DELETE(request: NextRequest, { params }: RouteContext) {
   }
 
   const { id } = await params;
-  const deleted = deleteAdminPackage(id, user.email);
+  const deleted = await deleteAdminPackage(id, user.email);
   if (!deleted) {
     return errorResponse('Package not found', 'NOT_FOUND', 404);
   }

@@ -2,6 +2,7 @@ import { adminStore } from '@backend/data/admin-mock-data';
 import { Package, PackageDeparture } from '@backend/types/database.types';
 import { validatePackagePrice } from '@backend/services/pricing.service';
 import { getAdminClient } from '@backend/database/admin';
+import { createServerClient } from '@backend/database/server';
 
 async function syncPackageToSupabase(pkg: any) {
   const supabase = getAdminClient();
@@ -47,7 +48,7 @@ async function syncPackageToSupabase(pkg: any) {
       }
     }
 
-    await supabase.from('packages').upsert(
+    const { data: upsertedPkg } = await supabase.from('packages').upsert(
       {
         slug: pkg.slug,
         destination_id: destId,
@@ -70,7 +71,19 @@ async function syncPackageToSupabase(pkg: any) {
         reviews_count: pkg.reviews_count || 50,
       },
       { onConflict: 'slug' }
-    );
+    ).select().single();
+
+    if (upsertedPkg?.id && pkg.departures && pkg.departures.length > 0) {
+      await supabase.from('package_departures').delete().eq('package_id', upsertedPkg.id);
+      const departureRows = pkg.departures.map((d: any) => ({
+        package_id: upsertedPkg.id,
+        departure_date: d.departure_date || '2026-12-15',
+        capacity: d.capacity || 20,
+        available_seats: d.available_seats !== undefined ? d.available_seats : 5,
+        status: d.available_seats === 0 ? 'sold_out' : (d.available_seats <= 4 ? 'few_seats' : 'available'),
+      }));
+      await supabase.from('package_departures').insert(departureRows);
+    }
   } catch (err) {
     console.error('Failed to sync package to Supabase:', err);
   }
@@ -96,7 +109,21 @@ async function updatePackageStatusInSupabase(slug: string, status: string) {
   }
 }
 
-export function getAllAdminPackages() {
+export async function getAllAdminPackages(): Promise<Package[]> {
+  const supabase = getAdminClient() || createServerClient();
+  if (supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('packages')
+        .select('*, destination:destinations(*), category:categories(*)')
+        .order('created_at', { ascending: false });
+      if (!error && data && data.length > 0) {
+        return data as Package[];
+      }
+    } catch {
+      // fallback
+    }
+  }
   return adminStore.packages;
 }
 

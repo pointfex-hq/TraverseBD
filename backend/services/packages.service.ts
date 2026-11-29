@@ -1,4 +1,5 @@
 import { createServerClient } from '@backend/database/server';
+import { getAdminClient } from '@backend/database/admin';
 import { Package, PackageDetailDTO } from '@backend/types/database.types';
 import { adminStore } from '@backend/data/admin-mock-data';
 
@@ -17,7 +18,7 @@ export interface PackagesFilterOptions {
 }
 
 export async function getPublishedPackages(options: PackagesFilterOptions = {}) {
-  const supabase = createServerClient();
+  const supabase = createServerClient() || getAdminClient();
   const page = options.page || 1;
   const limit = options.limit || 12;
 
@@ -28,7 +29,7 @@ export async function getPublishedPackages(options: PackagesFilterOptions = {}) 
 
       let query = supabase
         .from('packages')
-        .select('*, destination:destinations!inner(*), category:categories!inner(*)', { count: 'exact' })
+        .select('*, destination:destinations(*), category:categories(*)', { count: 'exact' })
         .eq('status', 'published');
 
       if (options.destinationSlug) {
@@ -171,7 +172,7 @@ export async function getPackageBySlug(slug: string): Promise<{
   error: string | null;
   source: 'supabase' | 'local';
 }> {
-  const supabase = createServerClient();
+  const supabase = createServerClient() || getAdminClient();
 
   if (supabase) {
     try {

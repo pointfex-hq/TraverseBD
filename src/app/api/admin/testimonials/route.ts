@@ -15,7 +15,7 @@ export async function GET(request: NextRequest) {
       return errorResponse('Unauthorized: Admin access required', 'UNAUTHORIZED', 401);
     }
 
-    const testimonials = getAllAdminTestimonials();
+    const testimonials = await getAllAdminTestimonials();
     return successResponse({ testimonials }, 200);
   } catch (err: any) {
     return errorResponse(err.message || 'Failed to fetch testimonials', 'INTERNAL_ERROR', 500);
@@ -34,7 +34,7 @@ export async function POST(request: NextRequest) {
       return errorResponse('Name and Quote are required fields', 'VALIDATION_ERROR', 400);
     }
 
-    const created = createAdminTestimonial(body, admin.email);
+    const created = await createAdminTestimonial(body, admin.email);
     return successResponse({ testimonial: created }, 201);
   } catch (err: any) {
     return errorResponse(err.message || 'Failed to create testimonial', 'BAD_REQUEST', 400);

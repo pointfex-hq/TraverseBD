@@ -3,6 +3,8 @@ import { verifyAdminSession } from '@backend/services/admin/admin-auth.service';
 import { updateAdminCategory, deleteAdminCategory } from '@backend/services/admin/admin-categories.service';
 import { successResponse, errorResponse } from '@backend/utils/api-response';
 
+export const dynamic = 'force-dynamic';
+
 interface RouteContext {
   params: Promise<{ id: string }>;
 }
@@ -16,7 +18,7 @@ export async function PUT(request: NextRequest, { params }: RouteContext) {
   const { id } = await params;
   try {
     const body = await request.json();
-    const updated = updateAdminCategory(id, body, user.email);
+    const updated = await updateAdminCategory(id, body, user.email);
     if (!updated) {
       return errorResponse('Category not found', 'NOT_FOUND', 404);
     }
@@ -33,7 +35,7 @@ export async function DELETE(request: NextRequest, { params }: RouteContext) {
   }
 
   const { id } = await params;
-  const deleted = deleteAdminCategory(id, user.email);
+  const deleted = await deleteAdminCategory(id, user.email);
   if (!deleted) {
     return errorResponse('Category not found', 'NOT_FOUND', 404);
   }

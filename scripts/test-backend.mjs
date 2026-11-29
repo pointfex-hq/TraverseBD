@@ -196,10 +196,10 @@ async function runTestSuite() {
 
   // 9. ADMIN PACKAGES CRUD
   console.log('\n--- 9. Testing Admin Packages CRUD Engine ---');
-  const adminPkgsBefore = getAllAdminPackages();
+  const adminPkgsBefore = await getAllAdminPackages();
   const initialCount = adminPkgsBefore.length;
 
-  const newPkg = createAdminPackage({
+  const newPkg = await createAdminPackage({
     title_en: 'Bandarban Wilderness & Nilgiri Summit',
     title_bn: 'বান্দরবান ওয়াইল্ডারনেস ও নীলগিরি সামিট',
     destination_id: 'dest-bandarban',
@@ -226,22 +226,22 @@ async function runTestSuite() {
   assert(newPkg.departures.length === 1, 'Departures attached to created package');
 
   // Toggle status
-  const toggled = togglePackageStatus(newPkg.id, 'hafizur@traversebd.com');
+  const toggled = await togglePackageStatus(newPkg.id, 'hafizur@traversebd.com');
   assert(toggled !== null && toggled.status === 'published', 'Status toggled from draft to published');
 
   // Update price
-  const updated = updateAdminPackage(newPkg.id, { price_bdt: 12000 }, 'hafizur@traversebd.com');
+  const updated = await updateAdminPackage(newPkg.id, { price_bdt: 12000 }, 'hafizur@traversebd.com');
   assert(updated !== null && updated.price_bdt === 12000, 'Price updated to 12000 BDT');
 
   // Delete package
-  const deleted = deleteAdminPackage(newPkg.id, 'hafizur@traversebd.com');
+  const deleted = await deleteAdminPackage(newPkg.id, 'hafizur@traversebd.com');
   assert(deleted === true, 'Package deleted successfully');
-  assert(getAllAdminPackages().length === initialCount, 'Package count restored after deletion');
+  assert((await getAllAdminPackages()).length === initialCount, 'Package count restored after deletion');
 
   // 10. ADMIN DESTINATIONS CRUD
   console.log('\n--- 10. Testing Admin Destinations CRUD ---');
-  const destsBefore = getAllAdminDestinations().length;
-  const newDest = createAdminDestination({
+  const destsBefore = (await getAllAdminDestinations()).length;
+  const newDest = await createAdminDestination({
     name_en: 'Kuakata Daughter of Sea',
     name_bn: 'কুয়াকাটা সাগরকন্যা',
     region: 'Barisal',
@@ -249,25 +249,25 @@ async function runTestSuite() {
     short_description_bn: 'সূর্যোদয় ও সূর্যাস্তের অপূর্ব বেলাভূমি।',
   }, 'hafizur@traversebd.com');
   assert(newDest.slug === 'kuakata-daughter-of-sea', 'Destination slug created');
-  assert(getAllAdminDestinations().length === destsBefore + 1, 'Destination count incremented');
-  deleteAdminDestination(newDest.id, 'hafizur@traversebd.com');
-  assert(getAllAdminDestinations().length === destsBefore, 'Destination deleted successfully');
+  assert((await getAllAdminDestinations()).length === destsBefore + 1, 'Destination count incremented');
+  await deleteAdminDestination(newDest.id, 'hafizur@traversebd.com');
+  assert((await getAllAdminDestinations()).length === destsBefore, 'Destination deleted successfully');
 
   // 11. ADMIN CATEGORIES CRUD
   console.log('\n--- 11. Testing Admin Categories CRUD ---');
-  const catsBefore = getAllAdminCategories().length;
-  const newCat = createAdminCategory({
+  const catsBefore = (await getAllAdminCategories()).length;
+  const newCat = await createAdminCategory({
     name_en: 'Mangrove Safari',
     name_bn: 'ম্যানগ্রোভ সাফারি',
   }, 'hafizur@traversebd.com');
   assert(newCat.slug === 'mangrove-safari', 'Category slug created');
-  assert(getAllAdminCategories().length === catsBefore + 1, 'Category count incremented');
-  deleteAdminCategory(newCat.id, 'hafizur@traversebd.com');
-  assert(getAllAdminCategories().length === catsBefore, 'Category deleted successfully');
+  assert((await getAllAdminCategories()).length === catsBefore + 1, 'Category count incremented');
+  await deleteAdminCategory(newCat.id, 'hafizur@traversebd.com');
+  assert((await getAllAdminCategories()).length === catsBefore, 'Category deleted successfully');
 
   // 12. ADMIN USERS & RBAC GOVERNANCE
   console.log('\n--- 12. Testing Staff Management & RBAC Governance ---');
-  const newStaff = createAdminUser({
+  const newStaff = await createAdminUser({
     email: 'operations.lead@traversebd.com',
     name: 'Tamim Iqbal',
     role: 'ADMIN',
@@ -281,10 +281,10 @@ async function runTestSuite() {
   const staffLoginFail = await adminLogin('operations.lead@traversebd.com', 'WrongPass!');
   assert(staffLoginFail === null, 'Staff login with incorrect password rejected');
 
-  const elevatedStaff = updateAdminUserRole(newStaff.id, 'SUPER_ADMIN', superAdminEmail);
+  const elevatedStaff = await updateAdminUserRole(newStaff.id, 'SUPER_ADMIN', superAdminEmail);
   assert(elevatedStaff !== null && elevatedStaff.role === 'SUPER_ADMIN', 'Staff role promoted to SUPER_ADMIN');
 
-  const updatedProfile = updateAdminUserProfile(newStaff.id, { name: 'Tamim Iqbal Khan', email: 'tamim.khan@traversebd.com', password: 'NewStaffPassword2026!' }, superAdminEmail);
+  const updatedProfile = await updateAdminUserProfile(newStaff.id, { name: 'Tamim Iqbal Khan', email: 'tamim.khan@traversebd.com', password: 'NewStaffPassword2026!' }, superAdminEmail);
   assert(updatedProfile !== null && updatedProfile.name === 'Tamim Iqbal Khan' && updatedProfile.email === 'tamim.khan@traversebd.com', 'Admin user profile name, email, and password editable');
 
   const loginWithNewPass = await adminLogin('tamim.khan@traversebd.com', 'NewStaffPassword2026!');
@@ -306,7 +306,7 @@ async function runTestSuite() {
   const initialGallery = await getPublishedGalleryItems();
   assert(initialGallery.data.length >= 6, `Public gallery fetched: ${initialGallery.data.length} photos`);
 
-  const createdPhoto = createAdminGalleryItem({
+  const createdPhoto = await createAdminGalleryItem({
     title: 'Kaptai Lake Blue Twilight',
     location: 'Rangamati Hill Tracts',
     category: 'riverine',
@@ -318,18 +318,18 @@ async function runTestSuite() {
   const afterAddGallery = await getPublishedGalleryItems();
   assert(afterAddGallery.data.length === initialGallery.data.length + 1, 'Public gallery immediately reflects new photo');
 
-  deleteAdminGalleryItem(createdPhoto.id, 'hafizur@traversebd.com');
+  await deleteAdminGalleryItem(createdPhoto.id, 'hafizur@traversebd.com');
   const afterDeleteGallery = await getPublishedGalleryItems();
   assert(afterDeleteGallery.data.length === initialGallery.data.length, 'Public gallery immediately reflects photo deletion');
 
   // 15. REAL-TIME ADMIN CRUD TO PUBLIC FRONTEND SYNC
   console.log('\n--- 15. Testing Real-time Admin Mutation to Public Frontend Sync ---');
   // Edit Cox's Bazar package price in Admin
-  const targetPkg = getAllAdminPackages().find((p) => p.slug === 'coxs-bazar-marine-drive-retreat');
+  const targetPkg = (await getAllAdminPackages()).find((p) => p.slug === 'coxs-bazar-marine-drive-retreat');
   const originalPrice = targetPkg.price_bdt;
 
   // Change price in Admin
-  updateAdminPackage(targetPkg.id, { price_bdt: 9999 }, 'hafizur@traversebd.com');
+  await updateAdminPackage(targetPkg.id, { price_bdt: 9999 }, 'hafizur@traversebd.com');
   
   // Verify public service immediately returns updated price
   const publicPkgsAfterPriceChange = await getPublishedPackages();
@@ -337,14 +337,14 @@ async function runTestSuite() {
   assert(publicUpdatedPkg.price_bdt === 9999, 'Public frontend immediately reflects price change (9999 BDT)');
 
   // Toggle package to draft
-  togglePackageStatus(targetPkg.id, 'hafizur@traversebd.com');
+  await togglePackageStatus(targetPkg.id, 'hafizur@traversebd.com');
   const publicPkgsAfterDraft = await getPublishedPackages();
   const hiddenPkg = publicPkgsAfterDraft.data.find((p) => p.slug === 'coxs-bazar-marine-drive-retreat');
   assert(hiddenPkg === undefined, 'Public frontend immediately hides draft package');
 
   // Toggle back to published and restore price
-  togglePackageStatus(targetPkg.id, 'hafizur@traversebd.com');
-  updateAdminPackage(targetPkg.id, { price_bdt: originalPrice }, 'hafizur@traversebd.com');
+  await togglePackageStatus(targetPkg.id, 'hafizur@traversebd.com');
+  await updateAdminPackage(targetPkg.id, { price_bdt: originalPrice }, 'hafizur@traversebd.com');
   const publicPkgsRestored = await getPublishedPackages();
   const restoredPkg = publicPkgsRestored.data.find((p) => p.slug === 'coxs-bazar-marine-drive-retreat');
   assert(restoredPkg !== undefined && restoredPkg.price_bdt === originalPrice, 'Public frontend restored to active state');

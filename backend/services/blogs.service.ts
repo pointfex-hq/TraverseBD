@@ -1,4 +1,6 @@
 import { adminStore } from '@backend/data/admin-mock-data';
+import { createServerClient } from '@backend/database/server';
+import { getAdminClient } from '@backend/database/admin';
 
 export interface BlogPost {
   id: string;
@@ -48,6 +50,44 @@ export const MOCK_BLOGS: BlogPost[] = [
 ];
 
 export async function getPublishedBlogs(options?: { destinationSlug?: string; limit?: number }) {
+  const supabase = createServerClient() || getAdminClient();
+  if (supabase) {
+    try {
+      let query = supabase
+        .from('blog_posts')
+        .select('*')
+        .eq('status', 'published')
+        .order('published_at', { ascending: false });
+
+      if (options?.limit) {
+        query = query.limit(options.limit);
+      }
+
+      const { data, error } = await query;
+      if (!error && data && data.length > 0) {
+        const mapped = data.map((d: any) => ({
+          id: d.id,
+          slug: d.slug,
+          title_en: d.title_en,
+          title_bn: d.title_bn,
+          excerpt_en: d.excerpt_en,
+          excerpt_bn: d.excerpt_bn,
+          content_en: d.content_en,
+          content_bn: d.content_bn,
+          cover_image_url: d.cover_image_url,
+          destination_slug: d.destination_slug,
+          read_time: d.reading_time_minutes ? `${d.reading_time_minutes} min read` : '5 min read',
+          status: d.status,
+          published_at: d.published_at,
+          is_featured: !!d.is_featured,
+        }));
+        return { data: mapped as BlogPost[], error: null };
+      }
+    } catch {
+      // fallback
+    }
+  }
+
   const source = (adminStore.blogs && adminStore.blogs.length > 0) ? adminStore.blogs : MOCK_BLOGS;
   let list = source.filter((b) => b.status === 'published');
   if (options?.destinationSlug) {
@@ -60,6 +100,42 @@ export async function getPublishedBlogs(options?: { destinationSlug?: string; li
 }
 
 export async function getBlogBySlug(slug: string) {
+  const supabase = createServerClient() || getAdminClient();
+  if (supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('blog_posts')
+        .select('*')
+        .eq('slug', slug)
+        .eq('status', 'published')
+        .single();
+
+      if (!error && data) {
+        return {
+          data: {
+            id: data.id,
+            slug: data.slug,
+            title_en: data.title_en,
+            title_bn: data.title_bn,
+            excerpt_en: data.excerpt_en,
+            excerpt_bn: data.excerpt_bn,
+            content_en: data.content_en,
+            content_bn: data.content_bn,
+            cover_image_url: data.cover_image_url,
+            destination_slug: data.destination_slug,
+            read_time: data.reading_time_minutes ? `${data.reading_time_minutes} min read` : '5 min read',
+            status: data.status,
+            published_at: data.published_at,
+            is_featured: !!data.is_featured,
+          } as BlogPost,
+          error: null,
+        };
+      }
+    } catch {
+      // fallback
+    }
+  }
+
   const source = (adminStore.blogs && adminStore.blogs.length > 0) ? adminStore.blogs : MOCK_BLOGS;
   const found = source.find((b) => b.slug === slug && b.status === 'published');
   return { data: found || null, error: found ? null : 'Blog post not found' };
