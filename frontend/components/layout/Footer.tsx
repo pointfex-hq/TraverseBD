@@ -6,6 +6,16 @@ import { usePathname } from 'next/navigation';
 
 export default function Footer() {
   const pathname = usePathname();
+  const [settings, setSettings] = useState<any>(null);
+
+  React.useEffect(() => {
+    fetch('/api/public/settings')
+      .then((res) => res.json())
+      .then((json) => {
+        if (json.data) setSettings(json.data);
+      })
+      .catch(() => {});
+  }, []);
 
   // Do not render public Footer on admin routes
   if (pathname?.startsWith('/admin')) {
@@ -15,9 +25,15 @@ export default function Footer() {
   const [newsletterEmail, setNewsletterEmail] = useState('');
   const [isSubscribed, setIsSubscribed] = useState(false);
 
-  const phoneDisplay = '01627-444330';
-  const phoneTel = 'tel:01627444330';
-  const whatsappUrl = 'https://wa.me/8801627444330';
+  const phoneDisplay = settings?.phone_hotline || '01627-444330';
+  const rawPhone = phoneDisplay.replace(/[^0-9+]/g, '');
+  const phoneTel = `tel:${rawPhone}`;
+  const whatsappNum = settings?.whatsapp_number || '8801627444330';
+  const whatsappUrl = `https://wa.me/${whatsappNum}`;
+  const facebookUrl = settings?.social_facebook || 'https://www.facebook.com/profile.php?id=61568715145902';
+  const messengerUrl = settings?.social_messenger || 'https://www.facebook.com/messages/t/431751336697364';
+  const contactEmail = settings?.contact_email || 'info@traversebd.com';
+  const operationsMode = settings?.operations_mode || '100% Online Operations (Nationwide Bangladesh)';
 
   const handleSubscribe = (e: React.FormEvent) => {
     e.preventDefault();
@@ -59,7 +75,7 @@ export default function Footer() {
                 aria-label="Official Facebook Page"
                 title="Official Facebook Page"
                 className="w-8 h-8 rounded-full bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white flex items-center justify-center transition-all"
-                href="https://www.facebook.com/profile.php?id=61568715145902"
+                href={facebookUrl}
                 target="_blank"
                 rel="noopener noreferrer"
               >
@@ -69,7 +85,7 @@ export default function Footer() {
                 aria-label="Direct Facebook Messenger"
                 title="Direct Facebook Messenger"
                 className="w-8 h-8 rounded-full bg-blue-50 text-[#0084FF] hover:bg-[#0084FF] hover:text-white flex items-center justify-center transition-all"
-                href="https://www.facebook.com/messages/t/431751336697364"
+                href={messengerUrl}
                 target="_blank"
                 rel="noopener noreferrer"
               >
@@ -139,13 +155,13 @@ export default function Footer() {
             </div>
             <div className="flex items-center gap-2 text-on-surface-variant text-xs">
               <span className="material-symbols-outlined text-primary text-[16px]">mail</span>
-              <a className="hover:text-primary" href="mailto:info@traversebd.com">
-                info@traversebd.com
+              <a className="hover:text-primary" href={`mailto:${contactEmail}`}>
+                {contactEmail}
               </a>
             </div>
             <div className="flex items-start gap-2 text-on-surface-variant text-xs">
               <span className="material-symbols-outlined text-primary text-[16px] mt-0.5">language</span>
-              <span>100% Online Operations (Nationwide Bangladesh)</span>
+              <span>{operationsMode}</span>
             </div>
             <div className="flex items-center gap-2 text-on-surface-variant text-xs mt-1">
               <span className="material-symbols-outlined text-emerald-600 text-[16px]">chat</span>
@@ -162,7 +178,7 @@ export default function Footer() {
               <span className="material-symbols-outlined text-blue-600 text-[16px]">forum</span>
               <a
                 className="text-blue-700 font-semibold hover:underline"
-                href="https://www.facebook.com/messages/t/431751336697364"
+                href={messengerUrl}
                 target="_blank"
                 rel="noopener noreferrer"
               >
@@ -173,7 +189,7 @@ export default function Footer() {
               <span className="material-symbols-outlined text-blue-600 text-[16px]">thumb_up</span>
               <a
                 className="text-blue-700 font-semibold hover:underline"
-                href="https://www.facebook.com/profile.php?id=61568715145902"
+                href={facebookUrl}
                 target="_blank"
                 rel="noopener noreferrer"
               >

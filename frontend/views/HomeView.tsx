@@ -21,12 +21,26 @@ export default function HomeView({
   packages = [],
   categories = [],
   testimonials = [],
-  siteSettings,
+  siteSettings: initialSiteSettings,
 }: HomeViewProps) {
   const router = useRouter();
 
   // Trending Packages Category Filter Tab
   const [activeCategoryTab, setActiveCategoryTab] = useState<string>('all');
+
+  // Dynamic Site Settings with client-side synchronization
+  const [siteSettings, setSiteSettings] = useState<SiteSettings | undefined>(initialSiteSettings);
+
+  useEffect(() => {
+    fetch('/api/public/settings')
+      .then((r) => r.json())
+      .then((json) => {
+        if (json.data) {
+          setSiteSettings(json.data);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   // Live Testimonials with client-side synchronization
   const [liveTestimonials, setLiveTestimonials] = useState<Testimonial[]>(

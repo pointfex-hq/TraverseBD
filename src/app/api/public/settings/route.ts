@@ -2,6 +2,7 @@ import { getSiteSettings } from '@backend/services/settings.service';
 import { successResponse, errorResponse } from '@backend/utils/api-response';
 
 export const dynamic = 'force-dynamic';
+export const revalidate = 0;
 
 /**
  * Public Site Settings API
