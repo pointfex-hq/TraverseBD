@@ -1,4 +1,5 @@
 import { createServerClient } from '@backend/database/server';
+import { getAdminClient } from '@backend/database/admin';
 import { adminStore, GalleryItem } from '@backend/data/admin-mock-data';
 
 export async function getPublishedGalleryItems(category?: string): Promise<{
@@ -6,7 +7,7 @@ export async function getPublishedGalleryItems(category?: string): Promise<{
   error: string | null;
   source: 'supabase' | 'local';
 }> {
-  const supabase = createServerClient();
+  const supabase = createServerClient() || getAdminClient();
 
   if (supabase) {
     try {

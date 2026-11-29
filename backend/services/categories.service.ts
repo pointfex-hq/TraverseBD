@@ -1,9 +1,10 @@
 import { createServerClient } from '@backend/database/server';
+import { getAdminClient } from '@backend/database/admin';
 import { Category } from '@backend/types/database.types';
 import { adminStore } from '@backend/data/admin-mock-data';
 
 export async function getPublishedCategories() {
-  const supabase = createServerClient();
+  const supabase = createServerClient() || getAdminClient();
 
   if (supabase) {
     try {
@@ -29,7 +30,7 @@ export async function getPublishedCategories() {
 }
 
 export async function getCategoryBySlug(slug: string) {
-  const supabase = createServerClient();
+  const supabase = createServerClient() || getAdminClient();
 
   if (supabase) {
     try {

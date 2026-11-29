@@ -3,6 +3,8 @@ import { verifyAdminSession } from '@backend/services/admin/admin-auth.service';
 import { getAdminDashboardMetrics, getRecentAuditLogs } from '@backend/services/admin/admin-dashboard.service';
 import { successResponse, errorResponse } from '@backend/utils/api-response';
 
+export const dynamic = 'force-dynamic';
+
 export async function GET(request: NextRequest) {
   const user = await verifyAdminSession(request);
   if (!user) {

@@ -42,7 +42,7 @@ export async function PUT(request: NextRequest, { params }: RouteContext) {
 
     const { id } = await params;
     const body = await request.json();
-    const updated = updateAdminBlog(id, body, admin.email);
+    const updated = await updateAdminBlog(id, body, admin.email);
 
     if (!updated) {
       return errorResponse('Blog post not found', 'NOT_FOUND', 404);
@@ -62,7 +62,7 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
     }
 
     const { id } = await params;
-    const toggled = toggleBlogStatus(id, admin.email);
+    const toggled = await toggleBlogStatus(id, admin.email);
 
     if (!toggled) {
       return errorResponse('Blog post not found', 'NOT_FOUND', 404);
@@ -82,7 +82,7 @@ export async function DELETE(request: NextRequest, { params }: RouteContext) {
     }
 
     const { id } = await params;
-    const success = deleteAdminBlog(id, admin.email);
+    const success = await deleteAdminBlog(id, admin.email);
 
     if (!success) {
       return errorResponse('Blog post not found', 'NOT_FOUND', 404);

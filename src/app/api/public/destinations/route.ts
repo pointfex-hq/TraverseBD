@@ -2,6 +2,8 @@ import { NextRequest } from 'next/server';
 import { getPublishedDestinations } from '@backend/services/destinations.service';
 import { successResponse, errorResponse } from '@backend/utils/api-response';
 
+export const dynamic = 'force-dynamic';
+
 /**
  * Public Destinations API
  * GET /api/public/destinations?featured=true&limit=10

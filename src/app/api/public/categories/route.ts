@@ -1,6 +1,8 @@
 import { getPublishedCategories } from '@backend/services/categories.service';
 import { successResponse, errorResponse } from '@backend/utils/api-response';
 
+export const dynamic = 'force-dynamic';
+
 /**
  * Public Categories API
  * GET /api/public/categories

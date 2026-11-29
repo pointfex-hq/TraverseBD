@@ -3,13 +3,15 @@ import { verifyAdminSession } from '@backend/services/admin/admin-auth.service';
 import { getAllAdminCategories, createAdminCategory } from '@backend/services/admin/admin-categories.service';
 import { successResponse, errorResponse } from '@backend/utils/api-response';
 
+export const dynamic = 'force-dynamic';
+
 export async function GET(request: NextRequest) {
   const user = await verifyAdminSession(request);
   if (!user) {
     return errorResponse('Unauthorized admin access', 'UNAUTHORIZED', 401);
   }
 
-  const categories = getAllAdminCategories();
+  const categories = await getAllAdminCategories();
   return successResponse({ categories });
 }
 
@@ -25,7 +27,7 @@ export async function POST(request: NextRequest) {
       return errorResponse('Category name is required', 'VALIDATION_ERROR', 400);
     }
 
-    const created = createAdminCategory(body, user.email);
+    const created = await createAdminCategory(body, user.email);
     return successResponse({ category: created }, 201);
   } catch (err: any) {
     return errorResponse(err.message || 'Failed to create category', 'INTERNAL_ERROR', 500);

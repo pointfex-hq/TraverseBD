@@ -20,7 +20,7 @@ export async function PUT(
 
     const { id } = await params;
     const body = await request.json();
-    const updated = updateAdminTestimonial(id, body, admin.email);
+    const updated = await updateAdminTestimonial(id, body, admin.email);
 
     if (!updated) {
       return errorResponse('Testimonial not found', 'NOT_FOUND', 404);
@@ -44,7 +44,7 @@ export async function PATCH(
 
     const { id } = await params;
     const body = await request.json().catch(() => ({}));
-    const updated = updateAdminTestimonial(id, body, admin.email);
+    const updated = await updateAdminTestimonial(id, body, admin.email);
 
     if (!updated) {
       return errorResponse('Testimonial not found', 'NOT_FOUND', 404);
@@ -67,7 +67,7 @@ export async function DELETE(
     }
 
     const { id } = await params;
-    const deleted = deleteAdminTestimonial(id, admin.email);
+    const deleted = await deleteAdminTestimonial(id, admin.email);
 
     if (!deleted) {
       return errorResponse('Testimonial not found', 'NOT_FOUND', 404);

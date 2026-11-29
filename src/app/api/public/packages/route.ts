@@ -3,6 +3,8 @@ import { getPublishedPackages } from '@backend/services/packages.service';
 import { packagesQuerySchema } from '@backend/validations';
 import { paginatedResponse, errorResponse } from '@backend/utils/api-response';
 
+export const dynamic = 'force-dynamic';
+
 /**
  * Public Packages API
  * GET /api/public/packages
