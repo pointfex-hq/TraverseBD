@@ -1,4 +1,4 @@
-# TraverseBD — Discover Uncharted Bangladesh 🇧🇩 (v2.0.3)
+# TraverseBD — Discover Uncharted Bangladesh 🇧🇩 (v3.0.0)
 
 [![Release](https://img.shields.io/badge/Release-v2.0.3-success?logo=github)](https://github.com/pointfex-hq/TraverseBD)
 [![Next.js](https://img.shields.io/badge/Next.js-16.4-black?logo=next.js)](https://nextjs.org/)
