@@ -10,14 +10,20 @@ async function syncPackageToSupabase(pkg: any) {
 
   try {
     let destId = pkg.destination_id;
-    const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(destId);
+    // Check if destId exists in Supabase
+    let destFound = false;
+    if (destId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(destId)) {
+      const { data: dRow } = await supabase.from('destinations').select('id').eq('id', destId).maybeSingle();
+      if (dRow) destFound = true;
+    }
 
-    if (!isUUID) {
+    if (!destFound) {
       const destSlug = pkg.destination?.slug || 'sajek-valley';
+      const destName = pkg.destination?.name_en || '';
       const { data: destRow } = await supabase
         .from('destinations')
         .select('id')
-        .eq('slug', destSlug)
+        .or(`slug.eq.${destSlug}${destName ? `,name_en.ilike.%${destName}%` : ''}`)
         .limit(1)
         .maybeSingle();
 
@@ -30,13 +36,19 @@ async function syncPackageToSupabase(pkg: any) {
     }
 
     let catId = pkg.category_id;
-    const isCatUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(catId);
-    if (!isCatUUID) {
+    let catFound = false;
+    if (catId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(catId)) {
+      const { data: cRow } = await supabase.from('categories').select('id').eq('id', catId).maybeSingle();
+      if (cRow) catFound = true;
+    }
+
+    if (!catFound) {
       const catSlug = pkg.category?.slug || 'beach-coastal';
+      const catName = pkg.category?.name_en || '';
       const { data: catRow } = await supabase
         .from('categories')
         .select('id')
-        .eq('slug', catSlug)
+        .or(`slug.eq.${catSlug}${catName ? `,name_en.ilike.%${catName}%` : ''}`)
         .limit(1)
         .maybeSingle();
 
@@ -48,7 +60,7 @@ async function syncPackageToSupabase(pkg: any) {
       }
     }
 
-    const { data: upsertedPkg } = await supabase.from('packages').upsert(
+    const { data: upsertedPkg, error: upsertErr } = await supabase.from('packages').upsert(
       {
         slug: pkg.slug,
         destination_id: destId,
@@ -67,43 +79,63 @@ async function syncPackageToSupabase(pkg: any) {
         status: pkg.status || 'published',
         is_featured: !!pkg.is_featured,
         is_trending: !!pkg.is_trending,
-        rating_average: pkg.rating_average || 4.95,
-        reviews_count: pkg.reviews_count || 50,
       },
       { onConflict: 'slug' }
     ).select().single();
 
-    if (upsertedPkg?.id && pkg.departures && pkg.departures.length > 0) {
-      await supabase.from('package_departures').delete().eq('package_id', upsertedPkg.id);
-      const departureRows = pkg.departures.map((d: any) => ({
-        package_id: upsertedPkg.id,
-        departure_date: d.departure_date || '2026-12-15',
-        capacity: d.capacity || 20,
-        available_seats: d.available_seats !== undefined ? d.available_seats : 5,
-        status: d.available_seats === 0 ? 'sold_out' : (d.available_seats <= 4 ? 'few_seats' : 'available'),
-      }));
-      await supabase.from('package_departures').insert(departureRows);
+    if (upsertErr) {
+      console.error('Failed to sync package to Supabase:', upsertErr);
+    } else if (upsertedPkg?.id) {
+      pkg.id = upsertedPkg.id;
+      if (pkg.departures && pkg.departures.length > 0) {
+        await supabase.from('package_departures').delete().eq('package_id', upsertedPkg.id);
+        const departureRows = pkg.departures.map((d: any) => ({
+          package_id: upsertedPkg.id,
+          departure_date: d.departure_date || '2026-12-15',
+          capacity: d.capacity || 20,
+          available_seats: d.available_seats !== undefined ? d.available_seats : 5,
+          status: d.available_seats === 0 ? 'sold_out' : (d.available_seats <= 4 ? 'few_seats' : 'available'),
+        }));
+        await supabase.from('package_departures').insert(departureRows);
+      }
     }
   } catch (err) {
-    console.error('Failed to sync package to Supabase:', err);
+    console.error('Failed to sync package to Supabase exception:', err);
   }
 }
 
-async function removePackageFromSupabase(slug: string) {
+async function removePackageFromSupabase(idOrSlug: string) {
   const supabase = getAdminClient();
   if (!supabase) return;
   try {
-    await supabase.from('packages').delete().eq('slug', slug);
+    const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(idOrSlug);
+    let pkgId = isUUID ? idOrSlug : null;
+    if (!pkgId) {
+      const { data } = await supabase.from('packages').select('id').eq('slug', idOrSlug).maybeSingle();
+      if (data?.id) pkgId = data.id;
+    }
+    if (pkgId) {
+      await supabase.from('package_departures').delete().eq('package_id', pkgId);
+      await supabase.from('package_items').delete().eq('package_id', pkgId);
+      await supabase.from('packages').delete().eq('id', pkgId);
+    } else {
+      await supabase.from('packages').delete().eq('slug', idOrSlug);
+    }
   } catch (err) {
     console.error('Failed to delete package from Supabase:', err);
   }
 }
 
-async function updatePackageStatusInSupabase(slug: string, status: string) {
+async function updatePackageStatusInSupabase(idOrSlug: string, status: string) {
   const supabase = getAdminClient();
   if (!supabase) return;
   try {
-    await supabase.from('packages').update({ status }).eq('slug', slug);
+    const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(idOrSlug);
+    if (isUUID) {
+      await supabase.from('packages').update({ status }).eq('id', idOrSlug);
+    } else {
+      await supabase.from('packages').update({ status }).eq('slug', idOrSlug);
+    }
   } catch (err) {
     console.error('Failed to update package status in Supabase:', err);
   }
@@ -115,9 +147,10 @@ export async function getAllAdminPackages(): Promise<Package[]> {
     try {
       const { data, error } = await supabase
         .from('packages')
-        .select('*, destination:destinations(*), category:categories(*)')
+        .select('*, destination:destinations(*), category:categories(*), departures:package_departures(*)')
         .order('created_at', { ascending: false });
       if (!error && data && data.length > 0) {
+        adminStore.packages = data as Package[];
         return data as Package[];
       }
     } catch {
@@ -127,8 +160,29 @@ export async function getAllAdminPackages(): Promise<Package[]> {
   return adminStore.packages;
 }
 
-export function getAdminPackageById(id: string) {
-  return adminStore.packages.find((p) => p.id === id || p.slug === id) || null;
+export async function getAdminPackageById(id: string): Promise<Package | null> {
+  const memoryPkg = adminStore.packages.find((p) => p.id === id || p.slug === id);
+  if (memoryPkg) return memoryPkg;
+
+  const supabase = getAdminClient() || createServerClient();
+  if (supabase) {
+    try {
+      const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+      let query = supabase.from('packages').select('*, destination:destinations(*), category:categories(*), departures:package_departures(*)');
+      if (isUUID) {
+        query = query.eq('id', id);
+      } else {
+        query = query.eq('slug', id);
+      }
+      const { data, error } = await query.maybeSingle();
+      if (!error && data) {
+        return data as Package;
+      }
+    } catch {
+      // fallback
+    }
+  }
+  return null;
 }
 
 export interface CreatePackageInput {
@@ -157,7 +211,7 @@ export interface CreatePackageInput {
   departures?: Partial<PackageDeparture>[];
 }
 
-export function createAdminPackage(input: CreatePackageInput, adminEmail = 'admin@traversebd.com'): Package {
+export async function createAdminPackage(input: CreatePackageInput, adminEmail = 'admin@traversebd.com'): Promise<Package> {
   // Validate whole BDT integer invariant
   validatePackagePrice(input.price_bdt);
 
@@ -327,8 +381,8 @@ export function createAdminPackage(input: CreatePackageInput, adminEmail = 'admi
     })),
   };
 
+  await syncPackageToSupabase(newPackage);
   adminStore.packages.unshift(newPackage);
-  syncPackageToSupabase(newPackage);
 
   adminStore.addAuditLog(
     adminEmail,
@@ -341,19 +395,16 @@ export function createAdminPackage(input: CreatePackageInput, adminEmail = 'admi
   return newPackage;
 }
 
-export function updateAdminPackage(
+export async function updateAdminPackage(
   id: string,
   updates: Partial<CreatePackageInput>,
   adminEmail = 'admin@traversebd.com'
-): Package | null {
-  const index = adminStore.packages.findIndex((p) => p.id === id);
-  if (index === -1) return null;
-
-  if (updates.price_bdt !== undefined) {
-    validatePackagePrice(updates.price_bdt);
+): Promise<Package | null> {
+  let existing = adminStore.packages.find((p) => p.id === id || p.slug === id);
+  if (!existing) {
+    existing = (await getAdminPackageById(id)) || undefined;
   }
-
-  const existing = adminStore.packages[index];
+  if (!existing) return null;
   let destination = existing.destination;
   let category = existing.category;
   let destinationId = updates.destination_id || existing.destination_id;
@@ -543,8 +594,13 @@ export function updateAdminPackage(
     updated_at: new Date().toISOString(),
   };
 
-  adminStore.packages[index] = updatedPackage;
-  syncPackageToSupabase(updatedPackage);
+  await syncPackageToSupabase(updatedPackage);
+  const idx = adminStore.packages.findIndex((p) => p.id === id || p.slug === id);
+  if (idx !== -1) {
+    adminStore.packages[idx] = updatedPackage;
+  } else {
+    adminStore.packages.unshift(updatedPackage);
+  }
 
   adminStore.addAuditLog(
     adminEmail,
@@ -557,14 +613,17 @@ export function updateAdminPackage(
   return updatedPackage;
 }
 
-export function togglePackageStatus(id: string, adminEmail = 'admin@traversebd.com'): Package | null {
-  const pkg = adminStore.packages.find((p) => p.id === id);
+export async function togglePackageStatus(id: string, adminEmail = 'admin@traversebd.com'): Promise<Package | null> {
+  let pkg = adminStore.packages.find((p) => p.id === id || p.slug === id);
+  if (!pkg) {
+    pkg = (await getAdminPackageById(id)) || undefined;
+  }
   if (!pkg) return null;
 
   const oldStatus = pkg.status;
   pkg.status = pkg.status === 'published' ? 'draft' : 'published';
   pkg.updated_at = new Date().toISOString();
-  updatePackageStatusInSupabase(pkg.slug, pkg.status);
+  await updatePackageStatusInSupabase(id, pkg.status);
 
   adminStore.addAuditLog(
     adminEmail,
@@ -577,19 +636,18 @@ export function togglePackageStatus(id: string, adminEmail = 'admin@traversebd.c
   return pkg;
 }
 
-export function deleteAdminPackage(id: string, adminEmail = 'admin@traversebd.com'): boolean {
-  const index = adminStore.packages.findIndex((p) => p.id === id);
-  if (index === -1) return false;
+export async function deleteAdminPackage(id: string, adminEmail = 'admin@traversebd.com'): Promise<boolean> {
+  const index = adminStore.packages.findIndex((p) => p.id === id || p.slug === id);
+  const deleted = index !== -1 ? adminStore.packages.splice(index, 1)[0] : null;
 
-  const deleted = adminStore.packages.splice(index, 1)[0];
-  removePackageFromSupabase(deleted.slug);
+  await removePackageFromSupabase(deleted?.slug || id);
 
   adminStore.addAuditLog(
     adminEmail,
     'ADMIN',
     'PACKAGE_DELETED',
-    deleted.slug,
-    `Permanently deleted package "${deleted.title_en}"`
+    deleted?.slug || id,
+    `Permanently deleted package "${deleted?.title_en || id}"`
   );
 
   return true;

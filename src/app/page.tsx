@@ -7,6 +7,7 @@ import { getSiteSettings } from '@backend/services/settings.service';
 import { adminStore } from '@backend/data/admin-mock-data';
 
 export const dynamic = 'force-dynamic';
+export const revalidate = 0;
 
 export default async function HomePage() {
   const [packagesRes, categoriesRes, testimonialsRes, settingsRes] = await Promise.all([

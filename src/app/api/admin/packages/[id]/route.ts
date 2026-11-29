@@ -21,7 +21,7 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
   }
 
   const { id } = await params;
-  const pkg = getAdminPackageById(id);
+  const pkg = await getAdminPackageById(id);
   if (!pkg) {
     return errorResponse('Package not found', 'NOT_FOUND', 404);
   }
