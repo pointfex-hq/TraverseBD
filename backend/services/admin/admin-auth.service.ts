@@ -25,30 +25,36 @@ export async function verifyAdminSession(
   }
 
   // Find user by session token or email
-  let user = adminStore.users.find(
-    (u) =>
-      u.status === 'Active' &&
-      (token === `session-${u.id}` ||
-        token === u.email ||
-        token === 'session-usr-env-admin' ||
-        token === 'session-u1' ||
-        token === 'demo-super-admin-token' ||
-        token === 'demo-admin-token')
-  );
+  let user = adminStore.users.find((u) => {
+    if (u.status !== 'Active') return false;
+    if (token === `session-${u.id}`) return true;
+    if (token.toLowerCase() === u.email.toLowerCase()) return true;
+    if (
+      (token === 'session-usr-env-admin' || token === 'session-u1') &&
+      (u.id === 'usr-env-admin' || u.id === 'u1' || u.email.toLowerCase() === envAdminEmail)
+    ) {
+      return true;
+    }
+    if (token === 'demo-super-admin-token' && u.role === 'SUPER_ADMIN') return true;
+    return false;
+  });
 
   if (!user) {
     // If not found in memory, load from Supabase and retry
     await getAllAdminUsers();
-    user = adminStore.users.find(
-      (u) =>
-        u.status === 'Active' &&
-        (token === `session-${u.id}` ||
-          token === u.email ||
-          token === 'session-usr-env-admin' ||
-          token === 'session-u1' ||
-          token === 'demo-super-admin-token' ||
-          token === 'demo-admin-token')
-    );
+    user = adminStore.users.find((u) => {
+      if (u.status !== 'Active') return false;
+      if (token === `session-${u.id}`) return true;
+      if (token.toLowerCase() === u.email.toLowerCase()) return true;
+      if (
+        (token === 'session-usr-env-admin' || token === 'session-u1') &&
+        (u.id === 'usr-env-admin' || u.id === 'u1' || u.email.toLowerCase() === envAdminEmail)
+      ) {
+        return true;
+      }
+      if (token === 'demo-super-admin-token' && u.role === 'SUPER_ADMIN') return true;
+      return false;
+    });
   }
 
   if (!user) {

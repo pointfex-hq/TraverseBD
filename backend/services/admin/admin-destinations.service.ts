@@ -12,6 +12,7 @@ export async function getAllAdminDestinations(): Promise<Destination[]> {
         .select('*')
         .order('created_at', { ascending: false });
       if (!error && data && data.length > 0) {
+        adminStore.destinations = data as Destination[];
         return data as Destination[];
       }
     } catch {
@@ -21,7 +22,7 @@ export async function getAllAdminDestinations(): Promise<Destination[]> {
   return adminStore.destinations;
 }
 
-export function createAdminDestination(
+export async function createAdminDestination(
   input: {
     name_en: string;
     name_bn: string;
@@ -35,7 +36,7 @@ export function createAdminDestination(
     status?: 'draft' | 'published';
   },
   adminEmail = 'admin@traversebd.com'
-): Destination {
+): Promise<Destination> {
   const slug = input.name_en
     .toLowerCase()
     .trim()
@@ -64,33 +65,41 @@ export function createAdminDestination(
     updated_at: new Date().toISOString(),
   };
 
-  adminStore.destinations.push(newDest);
-
   // Sync to Supabase
   const supabase = getAdminClient();
   if (supabase) {
-    supabase
-      .from('destinations')
-      .upsert(
-        {
-          slug: newDest.slug,
-          name_en: newDest.name_en,
-          name_bn: newDest.name_bn,
-          region: newDest.region,
-          short_description_en: newDest.short_description_en,
-          short_description_bn: newDest.short_description_bn,
-          full_description_en: newDest.full_description_en,
-          full_description_bn: newDest.full_description_bn,
-          cover_image_url: newDest.cover_image_url,
-          highlights: newDest.highlights,
-          travel_tips: newDest.travel_tips,
-          status: newDest.status,
-          is_featured: newDest.is_featured,
-        },
-        { onConflict: 'slug' }
-      )
-      .then();
+    try {
+      const { data } = await supabase
+        .from('destinations')
+        .upsert(
+          {
+            slug: newDest.slug,
+            name_en: newDest.name_en,
+            name_bn: newDest.name_bn,
+            region: newDest.region,
+            short_description_en: newDest.short_description_en,
+            short_description_bn: newDest.short_description_bn,
+            full_description_en: newDest.full_description_en,
+            full_description_bn: newDest.full_description_bn,
+            cover_image_url: newDest.cover_image_url,
+            highlights: newDest.highlights,
+            travel_tips: newDest.travel_tips,
+            status: newDest.status,
+            is_featured: newDest.is_featured,
+          },
+          { onConflict: 'slug' }
+        )
+        .select()
+        .single();
+      if (data?.id) {
+        newDest.id = data.id;
+      }
+    } catch (e) {
+      console.error('Failed to sync destination to Supabase:', e);
+    }
   }
+
+  adminStore.destinations.push(newDest);
 
   adminStore.addAuditLog(
     adminEmail,
@@ -103,11 +112,11 @@ export function createAdminDestination(
   return newDest;
 }
 
-export function updateAdminDestination(
+export async function updateAdminDestination(
   id: string,
   updates: Partial<Destination>,
   adminEmail = 'admin@traversebd.com'
-): Destination | null {
+): Promise<Destination | null> {
   const index = adminStore.destinations.findIndex((d) => d.id === id || d.slug === id);
   const existing = index !== -1 ? adminStore.destinations[index] : null;
 
@@ -143,25 +152,46 @@ export function updateAdminDestination(
   // Sync to Supabase
   const supabase = getAdminClient();
   if (supabase) {
-    const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
-    const filter = isUUID ? { id } : { slug: updated.slug || id };
-    supabase
-      .from('destinations')
-      .update({
-        name_en: updated.name_en,
-        name_bn: updated.name_bn,
-        region: updated.region,
-        short_description_en: updated.short_description_en,
-        short_description_bn: updated.short_description_bn,
-        full_description_en: updated.full_description_en,
-        full_description_bn: updated.full_description_bn,
-        cover_image_url: updated.cover_image_url,
-        is_featured: updated.is_featured,
-        status: updated.status,
-        updated_at: updated.updated_at,
-      })
-      .match(filter)
-      .then();
+    try {
+      const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+      if (isUUID) {
+        await supabase
+          .from('destinations')
+          .update({
+            name_en: updated.name_en,
+            name_bn: updated.name_bn,
+            region: updated.region,
+            short_description_en: updated.short_description_en,
+            short_description_bn: updated.short_description_bn,
+            full_description_en: updated.full_description_en,
+            full_description_bn: updated.full_description_bn,
+            cover_image_url: updated.cover_image_url,
+            is_featured: updated.is_featured,
+            status: updated.status,
+            updated_at: updated.updated_at,
+          })
+          .eq('id', id);
+      } else {
+        await supabase
+          .from('destinations')
+          .update({
+            name_en: updated.name_en,
+            name_bn: updated.name_bn,
+            region: updated.region,
+            short_description_en: updated.short_description_en,
+            short_description_bn: updated.short_description_bn,
+            full_description_en: updated.full_description_en,
+            full_description_bn: updated.full_description_bn,
+            cover_image_url: updated.cover_image_url,
+            is_featured: updated.is_featured,
+            status: updated.status,
+            updated_at: updated.updated_at,
+          })
+          .or(`id.eq.${id},slug.eq.${id}`);
+      }
+    } catch (e) {
+      console.error('Failed to update destination in Supabase:', e);
+    }
   }
 
   adminStore.addAuditLog(
@@ -175,20 +205,22 @@ export function updateAdminDestination(
   return updated;
 }
 
-export function deleteAdminDestination(id: string, adminEmail = 'admin@traversebd.com'): boolean {
+export async function deleteAdminDestination(id: string, adminEmail = 'admin@traversebd.com'): Promise<boolean> {
   const index = adminStore.destinations.findIndex((d) => d.id === id || d.slug === id);
   const deleted = index !== -1 ? adminStore.destinations.splice(index, 1)[0] : null;
 
   // Sync to Supabase
   const supabase = getAdminClient();
   if (supabase) {
-    const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
-    if (isUUID) {
-      supabase.from('destinations').delete().eq('id', id).then();
-    } else if (deleted) {
-      supabase.from('destinations').delete().eq('slug', deleted.slug).then();
-    } else {
-      supabase.from('destinations').delete().eq('slug', id).then();
+    try {
+      const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+      if (isUUID) {
+        await supabase.from('destinations').delete().eq('id', id);
+      } else {
+        await supabase.from('destinations').delete().or(`id.eq.${id},slug.eq.${id}`);
+      }
+    } catch (e) {
+      console.error('Failed to delete destination from Supabase:', e);
     }
   }
 

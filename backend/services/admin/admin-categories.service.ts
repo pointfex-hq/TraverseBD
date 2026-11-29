@@ -12,6 +12,7 @@ export async function getAllAdminCategories(): Promise<Category[]> {
         .select('*')
         .order('sort_order', { ascending: true });
       if (!error && data && data.length > 0) {
+        adminStore.categories = data as Category[];
         return data as Category[];
       }
     } catch {
@@ -21,7 +22,7 @@ export async function getAllAdminCategories(): Promise<Category[]> {
   return adminStore.categories;
 }
 
-export function createAdminCategory(
+export async function createAdminCategory(
   input: {
     name_en: string;
     name_bn: string;
@@ -31,7 +32,7 @@ export function createAdminCategory(
     status?: 'draft' | 'published';
   },
   adminEmail = 'admin@traversebd.com'
-): Category {
+): Promise<Category> {
   const slug = input.name_en
     .toLowerCase()
     .trim()
@@ -51,27 +52,35 @@ export function createAdminCategory(
     created_at: new Date().toISOString(),
   };
 
-  adminStore.categories.push(newCat);
-
   // Sync to Supabase
   const supabase = getAdminClient();
   if (supabase) {
-    supabase
-      .from('categories')
-      .upsert(
-        {
-          slug: newCat.slug,
-          name_en: newCat.name_en,
-          name_bn: newCat.name_bn,
-          description_en: newCat.description_en,
-          description_bn: newCat.description_bn,
-          sort_order: newCat.sort_order,
-          status: newCat.status,
-        },
-        { onConflict: 'slug' }
-      )
-      .then();
+    try {
+      const { data } = await supabase
+        .from('categories')
+        .upsert(
+          {
+            slug: newCat.slug,
+            name_en: newCat.name_en,
+            name_bn: newCat.name_bn,
+            description_en: newCat.description_en,
+            description_bn: newCat.description_bn,
+            sort_order: newCat.sort_order,
+            status: newCat.status,
+          },
+          { onConflict: 'slug' }
+        )
+        .select()
+        .single();
+      if (data?.id) {
+        newCat.id = data.id;
+      }
+    } catch (e) {
+      console.error('Failed to sync category to Supabase:', e);
+    }
   }
+
+  adminStore.categories.push(newCat);
 
   adminStore.addAuditLog(
     adminEmail,
@@ -84,11 +93,11 @@ export function createAdminCategory(
   return newCat;
 }
 
-export function updateAdminCategory(
+export async function updateAdminCategory(
   id: string,
   updates: Partial<Category>,
   adminEmail = 'admin@traversebd.com'
-): Category | null {
+): Promise<Category | null> {
   const index = adminStore.categories.findIndex((c) => c.id === id || c.slug === id);
   const existing = index !== -1 ? adminStore.categories[index] : null;
 
@@ -113,20 +122,36 @@ export function updateAdminCategory(
   // Sync to Supabase
   const supabase = getAdminClient();
   if (supabase) {
-    const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
-    const filter = isUUID ? { id } : { slug: updated.slug || id };
-    supabase
-      .from('categories')
-      .update({
-        name_en: updated.name_en,
-        name_bn: updated.name_bn,
-        description_en: updated.description_en,
-        description_bn: updated.description_bn,
-        sort_order: updated.sort_order,
-        status: updated.status,
-      })
-      .match(filter)
-      .then();
+    try {
+      const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+      if (isUUID) {
+        await supabase
+          .from('categories')
+          .update({
+            name_en: updated.name_en,
+            name_bn: updated.name_bn,
+            description_en: updated.description_en,
+            description_bn: updated.description_bn,
+            sort_order: updated.sort_order,
+            status: updated.status,
+          })
+          .eq('id', id);
+      } else {
+        await supabase
+          .from('categories')
+          .update({
+            name_en: updated.name_en,
+            name_bn: updated.name_bn,
+            description_en: updated.description_en,
+            description_bn: updated.description_bn,
+            sort_order: updated.sort_order,
+            status: updated.status,
+          })
+          .or(`id.eq.${id},slug.eq.${id}`);
+      }
+    } catch (e) {
+      console.error('Failed to update category in Supabase:', e);
+    }
   }
 
   adminStore.addAuditLog(
@@ -140,20 +165,22 @@ export function updateAdminCategory(
   return updated;
 }
 
-export function deleteAdminCategory(id: string, adminEmail = 'admin@traversebd.com'): boolean {
+export async function deleteAdminCategory(id: string, adminEmail = 'admin@traversebd.com'): Promise<boolean> {
   const index = adminStore.categories.findIndex((c) => c.id === id || c.slug === id);
   const deleted = index !== -1 ? adminStore.categories.splice(index, 1)[0] : null;
 
   // Sync to Supabase
   const supabase = getAdminClient();
   if (supabase) {
-    const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
-    if (isUUID) {
-      supabase.from('categories').delete().eq('id', id).then();
-    } else if (deleted) {
-      supabase.from('categories').delete().eq('slug', deleted.slug).then();
-    } else {
-      supabase.from('categories').delete().eq('slug', id).then();
+    try {
+      const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+      if (isUUID) {
+        await supabase.from('categories').delete().eq('id', id);
+      } else {
+        await supabase.from('categories').delete().or(`id.eq.${id},slug.eq.${id}`);
+      }
+    } catch (e) {
+      console.error('Failed to delete category from Supabase:', e);
     }
   }
 
