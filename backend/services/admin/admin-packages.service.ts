@@ -1,6 +1,100 @@
 import { adminStore } from '@backend/data/admin-mock-data';
 import { Package, PackageDeparture } from '@backend/types/database.types';
 import { validatePackagePrice } from '@backend/services/pricing.service';
+import { getAdminClient } from '@backend/database/admin';
+
+async function syncPackageToSupabase(pkg: any) {
+  const supabase = getAdminClient();
+  if (!supabase) return;
+
+  try {
+    let destId = pkg.destination_id;
+    const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(destId);
+
+    if (!isUUID) {
+      const destSlug = pkg.destination?.slug || 'sajek-valley';
+      const { data: destRow } = await supabase
+        .from('destinations')
+        .select('id')
+        .eq('slug', destSlug)
+        .limit(1)
+        .maybeSingle();
+
+      if (destRow) {
+        destId = destRow.id;
+      } else {
+        const { data: firstDest } = await supabase.from('destinations').select('id').limit(1).maybeSingle();
+        destId = firstDest?.id || 'd1111111-1111-1111-1111-111111111111';
+      }
+    }
+
+    let catId = pkg.category_id;
+    const isCatUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(catId);
+    if (!isCatUUID) {
+      const catSlug = pkg.category?.slug || 'beach-coastal';
+      const { data: catRow } = await supabase
+        .from('categories')
+        .select('id')
+        .eq('slug', catSlug)
+        .limit(1)
+        .maybeSingle();
+
+      if (catRow) {
+        catId = catRow.id;
+      } else {
+        const { data: firstCat } = await supabase.from('categories').select('id').limit(1).maybeSingle();
+        catId = firstCat?.id || 'c1111111-1111-1111-1111-111111111111';
+      }
+    }
+
+    await supabase.from('packages').upsert(
+      {
+        slug: pkg.slug,
+        destination_id: destId,
+        category_id: catId,
+        title_en: pkg.title_en,
+        title_bn: pkg.title_bn || pkg.title_en,
+        short_description_en: pkg.short_description_en || pkg.title_en,
+        short_description_bn: pkg.short_description_bn || pkg.title_en,
+        full_description_en: pkg.full_description_en || pkg.short_description_en || pkg.title_en,
+        full_description_bn: pkg.full_description_bn || pkg.short_description_bn || pkg.title_en,
+        price_mode: pkg.price_mode || 'fixed',
+        price_bdt: Math.round(pkg.price_bdt),
+        duration_days: pkg.duration_days || 3,
+        duration_nights: pkg.duration_nights || 2,
+        cover_image_url: pkg.cover_image_url,
+        status: pkg.status || 'published',
+        is_featured: !!pkg.is_featured,
+        is_trending: !!pkg.is_trending,
+        rating_average: pkg.rating_average || 4.95,
+        reviews_count: pkg.reviews_count || 50,
+      },
+      { onConflict: 'slug' }
+    );
+  } catch (err) {
+    console.error('Failed to sync package to Supabase:', err);
+  }
+}
+
+async function removePackageFromSupabase(slug: string) {
+  const supabase = getAdminClient();
+  if (!supabase) return;
+  try {
+    await supabase.from('packages').delete().eq('slug', slug);
+  } catch (err) {
+    console.error('Failed to delete package from Supabase:', err);
+  }
+}
+
+async function updatePackageStatusInSupabase(slug: string, status: string) {
+  const supabase = getAdminClient();
+  if (!supabase) return;
+  try {
+    await supabase.from('packages').update({ status }).eq('slug', slug);
+  } catch (err) {
+    console.error('Failed to update package status in Supabase:', err);
+  }
+}
 
 export function getAllAdminPackages() {
   return adminStore.packages;
@@ -207,6 +301,7 @@ export function createAdminPackage(input: CreatePackageInput, adminEmail = 'admi
   };
 
   adminStore.packages.unshift(newPackage);
+  syncPackageToSupabase(newPackage);
 
   adminStore.addAuditLog(
     adminEmail,
@@ -422,6 +517,7 @@ export function updateAdminPackage(
   };
 
   adminStore.packages[index] = updatedPackage;
+  syncPackageToSupabase(updatedPackage);
 
   adminStore.addAuditLog(
     adminEmail,
@@ -441,6 +537,7 @@ export function togglePackageStatus(id: string, adminEmail = 'admin@traversebd.c
   const oldStatus = pkg.status;
   pkg.status = pkg.status === 'published' ? 'draft' : 'published';
   pkg.updated_at = new Date().toISOString();
+  updatePackageStatusInSupabase(pkg.slug, pkg.status);
 
   adminStore.addAuditLog(
     adminEmail,
@@ -458,6 +555,7 @@ export function deleteAdminPackage(id: string, adminEmail = 'admin@traversebd.co
   if (index === -1) return false;
 
   const deleted = adminStore.packages.splice(index, 1)[0];
+  removePackageFromSupabase(deleted.slug);
 
   adminStore.addAuditLog(
     adminEmail,

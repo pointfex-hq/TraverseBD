@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { notify } from '@frontend/components/admin/AdminToast';
 
 interface AdminHeaderProps {
   title: string;
@@ -56,15 +57,16 @@ export default function AdminHeader({
       const data = await res.json();
       if (data.success && data.data?.user) {
         setSaveSuccessMsg('Profile updated successfully!');
+        notify('Profile updated successfully!', 'success');
         window.dispatchEvent(new CustomEvent('admin-user-updated', { detail: data.data.user }));
         setTimeout(() => {
           setIsProfileModalOpen(false);
         }, 800);
       } else {
-        alert(data.error?.message || 'Failed to update profile.');
+        notify(data.error?.message || 'Failed to update profile.', 'error');
       }
     } catch {
-      alert('Network error while updating profile.');
+      notify('Network error while updating profile.', 'error');
     } finally {
       setIsSaving(false);
     }

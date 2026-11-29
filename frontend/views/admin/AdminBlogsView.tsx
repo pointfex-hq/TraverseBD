@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { BlogItem } from '@backend/data/admin-mock-data';
 import ImageUploadField from '@frontend/components/admin/ImageUploadField';
 import ConfirmDeleteModal from '@frontend/components/admin/ConfirmDeleteModal';
+import { notify } from '@frontend/components/admin/AdminToast';
 
 export default function AdminBlogsView() {
   const [blogs, setBlogs] = useState<BlogItem[]>([]);
@@ -87,7 +88,7 @@ export default function AdminBlogsView() {
     const file = e.target.files?.[0];
     if (!file) return;
     if (galleryImages.length >= 5) {
-      alert('Maximum 5 gallery photos allowed.');
+      notify('Maximum 5 gallery photos allowed.', 'error');
       return;
     }
     setIsGalleryUploading(true);
@@ -103,11 +104,12 @@ export default function AdminBlogsView() {
       const json = await res.json();
       if (res.ok && json.data?.url) {
         setGalleryImages((prev) => [...prev, json.data.url].slice(0, 5));
+        notify('Photo uploaded successfully!', 'success');
       } else {
-        alert(json.error || 'Failed to upload photo');
+        notify(json.error || 'Failed to upload photo', 'error');
       }
     } catch (err: any) {
-      alert(err.message || 'Image upload error');
+      notify(err.message || 'Image upload error', 'error');
     } finally {
       setIsGalleryUploading(false);
       if (galleryFileInputRef.current) galleryFileInputRef.current.value = '';
@@ -172,12 +174,13 @@ export default function AdminBlogsView() {
         setBlogs((prev) =>
           prev.map((b) => (b.id === id ? { ...b, status: json.data.status } : b))
         );
+        notify(`Blog status changed to ${json.data.status}.`, 'success');
       } else {
-        alert(json.error || 'Failed to toggle blog status');
+        notify(json.error || 'Failed to toggle blog status', 'error');
       }
     } catch (err) {
       console.error(err);
-      alert('Error toggling status');
+      notify('Error toggling status', 'error');
     }
   };
 
@@ -190,9 +193,11 @@ export default function AdminBlogsView() {
       });
       if (res.ok) {
         await fetchBlogs();
+        notify('Featured status updated.', 'success');
       }
     } catch (e) {
       console.error('Failed to toggle featured', e);
+      notify('Failed to toggle featured.', 'error');
     }
   };
 
@@ -203,13 +208,14 @@ export default function AdminBlogsView() {
       const res = await fetch(`/api/admin/blogs/${deleteTarget.id}`, { method: 'DELETE' });
       if (res.ok) {
         setBlogs((prev) => prev.filter((b) => b.id !== deleteTarget.id));
+        notify(`Blog post "${deleteTarget.title}" deleted.`, 'success');
         setDeleteTarget(null);
       } else {
-        alert('Failed to delete blog post.');
+        notify('Failed to delete blog post.', 'error');
       }
     } catch (err) {
       console.error(err);
-      alert('Error deleting blog post.');
+      notify('Error deleting blog post.', 'error');
     } finally {
       setIsDeleting(false);
     }

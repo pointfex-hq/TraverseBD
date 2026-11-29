@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import AdminSidebar from '@frontend/components/admin/AdminSidebar';
 import AdminHeader from '@frontend/components/admin/AdminHeader';
+import AdminToast from '@frontend/components/admin/AdminToast';
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -98,6 +99,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   return (
     <div className="h-screen bg-slate-950 text-slate-100 flex font-sans overflow-hidden">
+      <AdminToast />
       <AdminSidebar
         isOpen={isMobileSidebarOpen}
         onClose={() => setIsMobileSidebarOpen(false)}
