@@ -15,7 +15,7 @@ export async function GET(request: NextRequest) {
       return errorResponse('Unauthorized: Admin access required', 'UNAUTHORIZED', 401);
     }
 
-    const settings = getAdminSettings();
+    const settings = await getAdminSettings();
     return successResponse(settings, 200);
   } catch (err: any) {
     return errorResponse(err.message || 'Failed to fetch site settings', 'INTERNAL_ERROR', 500);
@@ -30,7 +30,7 @@ export async function PUT(request: NextRequest) {
     }
 
     const body = await request.json();
-    const updated = updateAdminSettings(body, admin.email);
+    const updated = await updateAdminSettings(body, admin.email);
 
     return successResponse(updated, 200);
   } catch (err: any) {

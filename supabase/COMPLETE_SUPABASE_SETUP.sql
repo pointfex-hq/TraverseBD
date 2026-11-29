@@ -263,6 +263,18 @@ CREATE POLICY "Public can view published testimonials" ON public.testimonials
 DROP POLICY IF EXISTS "Public can view site settings" ON public.site_settings;
 CREATE POLICY "Public can view site settings" ON public.site_settings
     FOR SELECT USING (true);
+
+-- =====================================================================
+-- PERMISSIONS & ACCESS CONTROL (CRITICAL FOR POSTGREST / SUPABASE API)
+-- =====================================================================
+GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
+GRANT ALL ON ALL TABLES IN SCHEMA public TO anon, authenticated, service_role;
+GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO anon, authenticated, service_role;
+GRANT ALL ON ALL ROUTINES IN SCHEMA public TO anon, authenticated, service_role;
+
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO anon, authenticated, service_role;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON SEQUENCES TO anon, authenticated, service_role;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON ROUTINES TO anon, authenticated, service_role;
 -- =====================================================================
 -- TraverseBD Seed Data Migration (Authentic Bangladesh Tourism)
 -- Version: 1.0.0
@@ -761,3 +773,9 @@ VALUES
     ('https://images.unsplash.com/photo-1598890777032-bde13fbe3493?q=80&w=1200&auto=format&fit=crop', 'Emerald Waters of Niladri Quarry Lake', 'Tahirpur, Sunamganj', 'riverine', 'Haor Wonder', 'published', 10),
     ('https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?q=80&w=1200&auto=format&fit=crop', 'Spotted Deer Herd at Kotka Shore', 'Sundarbans Tiger Reserve', 'forest', 'Wildlife Haven', 'published', 11)
 ON CONFLICT DO NOTHING;
+
+-- Final Grant to ensure all newly created tables and seeded rows are accessible
+GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
+GRANT ALL ON ALL TABLES IN SCHEMA public TO anon, authenticated, service_role;
+GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO anon, authenticated, service_role;
+GRANT ALL ON ALL ROUTINES IN SCHEMA public TO anon, authenticated, service_role;

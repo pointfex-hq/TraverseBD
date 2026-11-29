@@ -1,17 +1,50 @@
 import { adminStore, SiteSettings } from '@backend/data/admin-mock-data';
+import { getAdminClient } from '@backend/database/admin';
 
-export function getAdminSettings(): SiteSettings {
+export async function getAdminSettings(): Promise<SiteSettings> {
+  const supabase = getAdminClient();
+  if (supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('site_settings')
+        .select('*')
+        .eq('key', 'global_settings')
+        .single();
+      if (!error && data?.value) {
+        adminStore.siteSettings = {
+          ...adminStore.siteSettings,
+          ...data.value,
+        };
+      }
+    } catch {
+      // fallback
+    }
+  }
   return adminStore.siteSettings;
 }
 
-export function updateAdminSettings(
+export async function updateAdminSettings(
   updates: Partial<SiteSettings>,
   adminEmail = 'admin@traversebd.com'
-): SiteSettings {
+): Promise<SiteSettings> {
   adminStore.siteSettings = {
     ...adminStore.siteSettings,
     ...updates,
   };
+
+  const supabase = getAdminClient();
+  if (supabase) {
+    try {
+      await supabase.from('site_settings').upsert({
+        key: 'global_settings',
+        value: adminStore.siteSettings,
+        description: 'Global site settings and homepage hero configuration',
+        updated_at: new Date().toISOString(),
+      });
+    } catch (e) {
+      console.error('Failed to sync settings to Supabase', e);
+    }
+  }
 
   adminStore.addAuditLog(
     adminEmail,
