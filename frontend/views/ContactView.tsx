@@ -3,6 +3,17 @@
 import React, { useState } from 'react';
 
 export default function ContactView() {
+  const [settings, setSettings] = useState<any>(null);
+
+  React.useEffect(() => {
+    fetch('/api/public/settings')
+      .then((res) => res.json())
+      .then((json) => {
+        if (json.data) setSettings(json.data);
+      })
+      .catch(() => {});
+  }, []);
+
   const [fullName, setFullName] = useState('');
   const [emailAddress, setEmailAddress] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
@@ -12,9 +23,13 @@ export default function ContactView() {
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
-  const phoneDisplay = '01627-444330';
-  const phoneTel = 'tel:01627444330';
-  const defaultWaNumber = process.env.NEXT_PUBLIC_DEFAULT_WHATSAPP_NUMBER || '8801627444330';
+  const phoneDisplay = settings?.phone_hotline || '01627-444330';
+  const rawPhone = phoneDisplay.replace(/[^0-9+]/g, '');
+  const phoneTel = `tel:${rawPhone}`;
+  const defaultWaNumber = settings?.whatsapp_number || process.env.NEXT_PUBLIC_DEFAULT_WHATSAPP_NUMBER || '8801627444330';
+  const contactEmail = settings?.contact_email || 'info@traversebd.com';
+  const facebookUrl = settings?.social_facebook || 'https://www.facebook.com/profile.php?id=61568715145902';
+  const messengerUrl = settings?.social_messenger || 'https://www.facebook.com/messages/t/431751336697364';
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -111,7 +126,7 @@ export default function ContactView() {
             </div>
             <div className="space-y-2">
               <a
-                href="https://www.facebook.com/messages/t/431751336697364"
+                href={messengerUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-[#0084FF] hover:bg-[#0073e6] text-white text-xs font-bold transition shadow-sm"
@@ -120,7 +135,7 @@ export default function ContactView() {
                 <span>Direct Messenger</span>
               </a>
               <a
-                href="https://www.facebook.com/profile.php?id=61568715145902"
+                href={facebookUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center justify-center gap-1.5 w-full py-2 rounded-xl bg-surface-container-low hover:bg-surface-container text-on-surface text-[11px] font-semibold border border-outline-variant/30 transition"
@@ -169,11 +184,11 @@ export default function ContactView() {
               </div>
             </div>
             <a
-              href="mailto:info@traversebd.com"
+              href={`mailto:${contactEmail}`}
               className="inline-flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-surface-container-low hover:bg-surface-container text-on-surface text-xs font-bold border border-outline-variant/30 transition shadow-sm"
             >
               <span className="material-symbols-outlined text-secondary text-[17px]">send</span>
-              <span>info@traversebd.com</span>
+              <span>{contactEmail}</span>
             </a>
           </div>
         </div>

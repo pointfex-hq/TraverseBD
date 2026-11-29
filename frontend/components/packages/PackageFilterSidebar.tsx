@@ -35,6 +35,19 @@ export default function PackageFilterSidebar({
   onReset,
   categories,
 }: PackageFilterSidebarProps) {
+  const [settings, setSettings] = React.useState<any>(null);
+
+  React.useEffect(() => {
+    fetch('/api/public/settings')
+      .then((res) => res.json())
+      .then((json) => {
+        if (json.data) setSettings(json.data);
+      })
+      .catch(() => {});
+  }, []);
+
+  const whatsappNum = settings?.whatsapp_number || '8801627444330';
+  const messengerUrl = settings?.social_messenger || 'https://www.facebook.com/messages/t/431751336697364';
   const categoryOptions =
     categories && categories.length > 0
       ? [{ slug: '', label: 'All Categories' }, ...categories.map((c) => ({ slug: c.slug, label: c.name_en }))]
@@ -133,7 +146,7 @@ export default function PackageFilterSidebar({
         <p className="text-[11px] text-on-surface-variant">Looking for a customized group itinerary?</p>
         <div className="space-y-1.5">
           <a
-            href="https://wa.me/8801627444330?text=Hello%20Traverse%20BD!%20I%20would%20like%20to%20customize%20a%20private%20tour%20package."
+            href={`https://wa.me/${whatsappNum}?text=Hello%20Traverse%20BD!%20I%20would%20like%20to%20customize%20a%20private%20tour%20package.`}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center justify-center gap-1.5 w-full py-2.5 rounded-xl bg-[#25D366] text-white text-xs font-bold hover:bg-[#20ba59] transition shadow-sm"
@@ -142,7 +155,7 @@ export default function PackageFilterSidebar({
             <span>Chat on WhatsApp</span>
           </a>
           <a
-            href="https://www.facebook.com/messages/t/431751336697364"
+            href={messengerUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center justify-center gap-1.5 w-full py-2 rounded-xl bg-[#0084FF] text-white text-xs font-bold hover:bg-[#0073e6] transition shadow-sm"

@@ -6,16 +6,29 @@ import { usePathname } from 'next/navigation';
 
 export default function Navbar() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [settings, setSettings] = useState<any>(null);
   const pathname = usePathname();
+
+  React.useEffect(() => {
+    fetch('/api/public/settings')
+      .then((res) => res.json())
+      .then((json) => {
+        if (json.data) setSettings(json.data);
+      })
+      .catch(() => {});
+  }, []);
 
   // Do not render public Navbar on admin routes
   if (pathname?.startsWith('/admin')) {
     return null;
   }
 
-  const phoneTel = 'tel:01627444330';
+  const phoneHotline = settings?.phone_hotline || '01627-444330';
+  const rawPhone = phoneHotline.replace(/[^0-9+]/g, '');
+  const phoneTel = `tel:${rawPhone}`;
+  const whatsappNum = settings?.whatsapp_number || '8801627444330';
   const whatsappBookingUrl =
-    'https://wa.me/8801627444330?text=Hello%20Traverse%20BD!%20I%20would%20like%20to%20book%20a%20tour%20package.';
+    `https://wa.me/${whatsappNum}?text=Hello%20Traverse%20BD!%20I%20would%20like%20to%20book%20a%20tour%20package.`;
 
   const navLinks = [
     { name: 'Home', href: '/' },
@@ -82,7 +95,7 @@ export default function Navbar() {
               title="Call Operations Desk"
             >
               <span className="material-symbols-outlined text-primary text-[17px]">call</span>
-              <span>01627-444330</span>
+              <span>{phoneHotline}</span>
             </a>
 
             {/* Book Now Primary WhatsApp CTA */}
@@ -160,7 +173,7 @@ export default function Navbar() {
               className="flex items-center justify-center gap-2 py-2.5 rounded-xl bg-surface-container-low text-on-surface text-xs font-bold border border-outline-variant/30"
             >
               <span className="material-symbols-outlined text-primary text-base">call</span>
-              <span>Call 01627-444330</span>
+              <span>Call {phoneHotline}</span>
             </a>
             <a
               href={whatsappBookingUrl}
