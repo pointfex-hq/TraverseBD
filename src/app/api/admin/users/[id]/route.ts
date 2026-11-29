@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server';
 import { verifyAdminSession } from '@backend/services/admin/admin-auth.service';
 import {
+  updateAdminUserProfile,
   updateAdminUserRole,
   toggleAdminUserStatus,
   deleteAdminUser,
@@ -12,14 +13,23 @@ interface RouteContext {
 }
 
 export async function PUT(request: NextRequest, { params }: RouteContext) {
-  const user = await verifyAdminSession(request, true);
+  const user = await verifyAdminSession(request);
   if (!user) {
-    return errorResponse('Forbidden: Super Admin access required', 'FORBIDDEN', 403);
+    return errorResponse('Unauthorized: Administrator access required', 'UNAUTHORIZED', 401);
   }
 
   const { id } = await params;
+  if (id !== user.id && user.role !== 'SUPER_ADMIN') {
+    return errorResponse('Forbidden: Only Super Administrator can modify other staff accounts', 'FORBIDDEN', 403);
+  }
   try {
     const body = await request.json();
+    if (body.name || body.email || body.password) {
+      const updated = updateAdminUserProfile(id, { name: body.name, email: body.email, role: body.role, password: body.password }, user.email);
+      if (!updated) return errorResponse('User not found', 'NOT_FOUND', 404);
+      return successResponse({ user: updated });
+    }
+
     if (body.role) {
       const updated = updateAdminUserRole(id, body.role, user.email);
       if (!updated) return errorResponse('User not found', 'NOT_FOUND', 404);
@@ -39,9 +49,9 @@ export async function PUT(request: NextRequest, { params }: RouteContext) {
 }
 
 export async function DELETE(request: NextRequest, { params }: RouteContext) {
-  const user = await verifyAdminSession(request, true);
+  const user = await verifyAdminSession(request);
   if (!user) {
-    return errorResponse('Forbidden: Super Admin access required', 'FORBIDDEN', 403);
+    return errorResponse('Unauthorized: Administrator access required', 'UNAUTHORIZED', 401);
   }
 
   const { id } = await params;

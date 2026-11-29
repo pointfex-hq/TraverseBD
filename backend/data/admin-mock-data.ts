@@ -5,43 +5,14 @@ import { Package, Destination, Category } from '@backend/types/database.types';
 export const INITIAL_ADMIN_USERS: AdminUser[] = [
   {
     id: 'u1',
-    email: 'hafizur@traversebd.com',
-    name: 'Hafizur Rahman',
+    email: process.env.ADMIN_EMAIL || 'admin@traversebd.com',
+    name: 'Shahidur Rahman Shishir',
     role: 'SUPER_ADMIN',
     status: 'Active',
+    password: process.env.ADMIN_PASSWORD || 'Admin@Traverse2026!',
     mfa_enabled: true,
     created_at: '2026-11-01T08:00:00Z',
-    last_login: '2026-11-23T15:10:00Z',
-  },
-  {
-    id: 'u2',
-    email: 'sifat@traversebd.com',
-    name: 'Sifat Mazib',
-    role: 'ADMIN',
-    status: 'Active',
-    mfa_enabled: false,
-    created_at: '2026-11-05T09:30:00Z',
-    last_login: '2026-11-23T14:40:00Z',
-  },
-  {
-    id: 'u3',
-    email: 'kazi@traversebd.com',
-    name: 'Kazi Azmainur Rahman',
-    role: 'ADMIN',
-    status: 'Active',
-    mfa_enabled: false,
-    created_at: '2026-11-08T10:00:00Z',
-    last_login: '2026-11-22T18:20:00Z',
-  },
-  {
-    id: 'u4',
-    email: 'soha@traversebd.com',
-    name: 'Jannatun Nahar Soha',
-    role: 'ADMIN',
-    status: 'Active',
-    mfa_enabled: false,
-    created_at: '2026-11-10T11:15:00Z',
-    last_login: '2026-11-23T11:00:00Z',
+    last_login: '2026-11-28T18:00:00Z',
   },
 ];
 
@@ -112,6 +83,19 @@ export interface BlogItem {
   author_role?: string;
 }
 
+export interface WhyUsPillar {
+  icon: string;
+  title: string;
+  desc: string;
+  badge: string;
+}
+
+export interface WhyUsComparison {
+  feature: string;
+  traverse: string;
+  others: string;
+}
+
 export interface SiteSettings {
   hero_title: string;
   hero_subtitle: string;
@@ -135,6 +119,10 @@ export interface SiteSettings {
   hero_featured_location?: string;
   hero_featured_image?: string;
   hero_featured_link?: string;
+  why_us_title?: string;
+  why_us_subtitle?: string;
+  why_us_pillars?: WhyUsPillar[];
+  why_us_comparisons?: WhyUsComparison[];
 }
 
 export const INITIAL_SITE_SETTINGS: SiteSettings = {
@@ -160,6 +148,78 @@ export const INITIAL_SITE_SETTINGS: SiteSettings = {
   hero_featured_location: 'Dhaka • Cox • Saint Martin',
   hero_featured_image: 'https://images.unsplash.com/photo-1544644181-1484b3fdfc62?q=80&w=1200&auto=format&fit=crop',
   hero_featured_link: '/packages',
+  why_us_title: 'Why Discerning Explorers Choose Traverse BD',
+  why_us_subtitle: 'Traveling across Bangladesh should be safe, transparent, ecologically responsible, and deeply connected to local heritage. We eliminate predatory intermediaries to deliver authentic journeys across rivers, hills, and mangroves.',
+  why_us_pillars: [
+    {
+      icon: 'badge',
+      title: '100% Certified Local Indigenous Guides',
+      desc: 'We do not send generic city escorts. Every single trail is led by native tribal guides, river boatmen, and forest naturalists born and raised in that exact terrain.',
+      badge: 'Grassroots Authenticity',
+    },
+    {
+      icon: 'security',
+      title: 'Rigorous Fleet & Marine Safety Standards',
+      desc: 'Every 4x4 Chander Gari, high-altitude hill jeep, and coastal tourist vessel in our partner fleet undergoes comprehensive mechanical safety inspections.',
+      badge: 'Zero-Compromise Safety',
+    },
+    {
+      icon: 'price_check',
+      title: 'Transparent Whole BDT Pricing',
+      desc: 'Zero surprise checkpost fees, zero hidden toll surcharges, zero unexpected guide tips on the road. What you see is what you pay in whole Bangladeshi Taka (BDT).',
+      badge: 'Honest Tourism',
+    },
+    {
+      icon: 'eco',
+      title: '70% Direct Community Reinvestment',
+      desc: 'We operate under strict Leave-No-Trace principles. Over 70% of tour operational expenses stay directly within host villages, funding local schools and solar microgrids.',
+      badge: 'Sustainable Impact',
+    },
+    {
+      icon: 'shield',
+      title: 'Army Escort & Convoy Coordination',
+      desc: 'All security checkpost clearances for Sajek Valley (military escorts) and armed Forest Department escorts for the Sundarbans core are handled proactively.',
+      badge: 'Seamless Clearance',
+    },
+    {
+      icon: 'support_agent',
+      title: '24/7 Field Response Desks',
+      desc: 'With permanent operational desks in Dhaka, Chattogram, Cox’s Bazar, and Khulna, our trip coordinators monitor live conditions to keep you safe at all times.',
+      badge: 'Always on Call',
+    },
+  ],
+  why_us_comparisons: [
+    {
+      feature: 'Local Guide Profile',
+      traverse: 'Certified indigenous tribal elders & local field naturalists',
+      others: 'Untrained city escorts unfamiliar with local terrain',
+    },
+    {
+      feature: 'Pricing Model',
+      traverse: '100% Transparent in whole BDT with zero trail surcharges',
+      others: 'Hidden fees for entry permits, driver meals, and fuel add-ons',
+    },
+    {
+      feature: 'Vehicle & Boat Safety',
+      traverse: 'Inspected 4x4 hill vehicles & life-vest equipped certified boats',
+      others: 'Unchecked rented third-party vehicles and overloaded dinghies',
+    },
+    {
+      feature: 'Environmental Ethics',
+      traverse: 'Strict Leave-No-Trace & non-negotiable waste repatriation',
+      others: 'Unregulated camp trash left in sensitive ecological zones',
+    },
+    {
+      feature: 'Emergency & Permitting',
+      traverse: 'Direct liaison with Baghaihat army convoy & forest rangers',
+      others: 'Travelers left to navigate military checkposts independently',
+    },
+    {
+      feature: 'Direct WhatsApp Support',
+      traverse: 'Instant human responses from trip architects (01627444330)',
+      others: 'Delayed ticketing email queues or unresponsive phone lines',
+    },
+  ],
 };
 
 export const INITIAL_BLOGS: BlogItem[] = [

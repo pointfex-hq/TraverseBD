@@ -15,10 +15,10 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  // Only Super Admin can provision new administrators
-  const user = await verifyAdminSession(request, true);
+  // Authenticated administrators can provision new staff accounts
+  const user = await verifyAdminSession(request);
   if (!user) {
-    return errorResponse('Forbidden: Only Super Administrator can provision new administrators', 'FORBIDDEN', 403);
+    return errorResponse('Unauthorized: Administrator access required', 'UNAUTHORIZED', 401);
   }
 
   try {

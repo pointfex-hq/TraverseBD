@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { Destination } from '@backend/types/database.types';
 import ImageUploadField from '@frontend/components/admin/ImageUploadField';
 import ConfirmDeleteModal from '@frontend/components/admin/ConfirmDeleteModal';
+import { notify } from '@frontend/components/admin/AdminToast';
 
 export default function AdminDestinationsView() {
   const [destinations, setDestinations] = useState<Destination[]>([]);
@@ -99,10 +100,13 @@ export default function AdminDestinationsView() {
         if (data.success) {
           setDestinations((prev) => [...prev, data.data.destination]);
           setIsModalOpen(false);
+          notify('Destination created successfully!', 'success');
+        } else {
+          notify(data.error?.message || 'Failed to save destination.', 'error');
         }
       }
     } catch {
-      alert('Failed to save destination.');
+      notify('Failed to save destination.', 'error');
     } finally {
       setIsSubmitting(false);
     }
@@ -115,12 +119,13 @@ export default function AdminDestinationsView() {
       const res = await fetch(`/api/admin/destinations/${deleteTarget.id}`, { method: 'DELETE' });
       if (res.ok) {
         setDestinations((prev) => prev.filter((d) => d.id !== deleteTarget.id));
+        notify(`Destination "${deleteTarget.name}" deleted.`, 'success');
         setDeleteTarget(null);
       } else {
-        alert('Failed to delete destination.');
+        notify('Failed to delete destination.', 'error');
       }
     } catch {
-      alert('Failed to delete destination.');
+      notify('Failed to delete destination.', 'error');
     } finally {
       setIsDeleting(false);
     }

@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { GalleryItem } from '@backend/data/admin-mock-data';
 import ImageUploadField from '@frontend/components/admin/ImageUploadField';
 import ConfirmDeleteModal from '@frontend/components/admin/ConfirmDeleteModal';
+import { notify } from '@frontend/components/admin/AdminToast';
 
 export default function AdminGalleryView() {
   const [items, setItems] = useState<GalleryItem[]>([]);
@@ -150,12 +151,13 @@ export default function AdminGalleryView() {
         setItems((prev) =>
           prev.map((i) => (i.id === id ? { ...i, status: json.data.status } : i))
         );
+        notify(`Status changed to ${json.data.status}`, 'success');
       } else {
-        alert(json.error || 'Failed to toggle status');
+        notify(json.error || 'Failed to toggle status', 'error');
       }
     } catch (err) {
       console.error(err);
-      alert('Error toggling status');
+      notify('Error toggling status', 'error');
     }
   };
 
@@ -166,13 +168,14 @@ export default function AdminGalleryView() {
       const res = await fetch(`/api/admin/gallery/${deleteTarget.id}`, { method: 'DELETE' });
       if (res.ok) {
         setItems((prev) => prev.filter((i) => i.id !== deleteTarget.id));
+        notify(`Gallery photo "${deleteTarget.title}" deleted.`, 'success');
         setDeleteTarget(null);
       } else {
-        alert('Failed to delete gallery item.');
+        notify('Failed to delete gallery item.', 'error');
       }
     } catch (err) {
       console.error(err);
-      alert('Error deleting gallery item.');
+      notify('Error deleting gallery item.', 'error');
     } finally {
       setIsDeleting(false);
     }

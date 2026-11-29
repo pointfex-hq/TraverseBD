@@ -41,14 +41,19 @@ export async function POST(request: NextRequest) {
       token: result.token,
     });
 
-    response.cookies.set({
+    const cookieOptions: any = {
       name: ADMIN_COOKIE_NAME,
       value: result.token,
       httpOnly: true,
       path: '/',
-      maxAge: 60 * 60 * 24 * 7,
       sameSite: 'lax',
-    });
+    };
+
+    if (body.rememberMe) {
+      cookieOptions.maxAge = 60 * 60 * 24 * 7; // 7 days
+    }
+
+    response.cookies.set(cookieOptions);
 
     return response;
   } catch (err: any) {

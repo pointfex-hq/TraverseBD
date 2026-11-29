@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Package, Destination, Category } from '@backend/types/database.types';
 import ImageUploadField from '@frontend/components/admin/ImageUploadField';
 import ConfirmDeleteModal from '@frontend/components/admin/ConfirmDeleteModal';
+import { notify } from '@frontend/components/admin/AdminToast';
 
 const DRAFT_STORAGE_KEY = 'traversebd_package_draft';
 
@@ -481,11 +482,11 @@ export default function AdminPackagesView() {
   const handleSavePackage = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!destinationInput.trim()) {
-      alert('Please enter or select a Destination.');
+      notify('Please enter or select a Destination.', 'error');
       return;
     }
     if (!categoryInput.trim()) {
-      alert('Please enter or select a Tour Category.');
+      notify('Please enter or select a Tour Category.', 'error');
       return;
     }
     setIsSubmitting(true);
@@ -527,9 +528,10 @@ export default function AdminPackagesView() {
           setPackages((prev) =>
             prev.map((p) => (p.id === editingPackage.id ? data.data.package : p))
           );
+          notify('Tour package updated successfully!', 'success');
           handleBackToList();
         } else {
-          alert(data.error?.message || 'Failed to update package.');
+          notify(data.error?.message || 'Failed to update package.', 'error');
         }
       } else {
         // Create
@@ -543,13 +545,14 @@ export default function AdminPackagesView() {
           setPackages((prev) => [data.data.package, ...prev]);
           localStorage.removeItem(DRAFT_STORAGE_KEY);
           setHasDraft(false);
+          notify('Tour package created successfully!', 'success');
           handleBackToList();
         } else {
-          alert(data.error?.message || 'Failed to create package.');
+          notify(data.error?.message || 'Failed to create package.', 'error');
         }
       }
     } catch (e) {
-      alert('Failed to save package.');
+      notify('Failed to save package.', 'error');
     } finally {
       setIsSubmitting(false);
     }
@@ -564,9 +567,12 @@ export default function AdminPackagesView() {
         setPackages((prev) =>
           prev.map((p) => (p.id === id ? { ...p, status: data.data.package.status } : p))
         );
+        notify(`Package status updated to ${data.data.package.status}.`, 'success');
+      } else {
+        notify('Failed to toggle package status.', 'error');
       }
     } catch {
-      alert('Failed to toggle status.');
+      notify('Failed to toggle status.', 'error');
     }
   };
 
@@ -578,12 +584,13 @@ export default function AdminPackagesView() {
       const res = await fetch(`/api/admin/packages/${deleteTarget.id}`, { method: 'DELETE' });
       if (res.ok) {
         setPackages((prev) => prev.filter((p) => p.id !== deleteTarget.id));
+        notify(`Package "${deleteTarget.title}" deleted.`, 'success');
         setDeleteTarget(null);
       } else {
-        alert('Failed to delete package.');
+        notify('Failed to delete package.', 'error');
       }
     } catch {
-      alert('Failed to delete package.');
+      notify('Failed to delete package.', 'error');
     } finally {
       setIsDeleting(false);
     }

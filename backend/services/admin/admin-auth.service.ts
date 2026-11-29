@@ -13,11 +13,10 @@ export async function verifyAdminSession(
   const token = bearer?.startsWith('Bearer ') ? bearer.slice(7) : cookie;
 
   if (!token) {
-    if (process.env.NODE_ENV !== 'production') {
-      return adminStore.users[0];
-    }
     return null;
   }
+
+  const envAdminEmail = (process.env.ADMIN_EMAIL || 'admin@traversebd.com').trim().toLowerCase();
 
   // Find user by session token or email
   const user = adminStore.users.find(
@@ -33,9 +32,16 @@ export async function verifyAdminSession(
   if (!user) {
     // Fallback default super admin for demo or env token
     if (token === 'demo-super-admin-token' || token === 'session-usr-env-admin') {
-      return adminStore.users[0];
+      const defaultUser = adminStore.users[0];
+      if (defaultUser) defaultUser.role = 'SUPER_ADMIN';
+      return defaultUser;
     }
     return null;
+  }
+
+  // Ensure master environment administrator is permanently Super Admin
+  if (user.email.toLowerCase() === envAdminEmail || user.id === 'usr-env-admin' || user.id === 'u1') {
+    user.role = 'SUPER_ADMIN';
   }
 
   if (superOnly && user.role !== 'SUPER_ADMIN') {
@@ -65,7 +71,7 @@ export async function adminLogin(
     if (!envUser) {
       const newAdmin: AdminUser = {
         id: 'usr-env-admin',
-        name: 'Master Administrator',
+        name: 'Shahidur Rahman Shishir',
         email: envAdminEmail,
         role: 'SUPER_ADMIN',
         status: 'Active',
@@ -76,6 +82,7 @@ export async function adminLogin(
       envUser = newAdmin;
     }
 
+    envUser.role = 'SUPER_ADMIN';
     envUser.last_login = new Date().toISOString();
 
     adminStore.addAuditLog(
@@ -99,6 +106,12 @@ export async function adminLogin(
     return null;
   }
 
+  // Validate staff account password
+  const expectedPassword = user.password || envAdminPassword;
+  if (password && password !== expectedPassword) {
+    return null;
+  }
+
   if (user.status !== 'Active') {
     throw new Error('This account has been deactivated. Contact Super Admin.');
   }
@@ -111,7 +124,7 @@ export async function adminLogin(
     user.role,
     'ADMIN_LOGIN',
     'auth',
-    'Successful admin login session established'
+    `Successful ${user.role} login session established`
   );
 
   return {

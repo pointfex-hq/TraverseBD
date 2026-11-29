@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { AdminUser, AdminRole } from '@backend/types/admin.types';
 import ConfirmDeleteModal from '@frontend/components/admin/ConfirmDeleteModal';
+import { notify } from '@frontend/components/admin/AdminToast';
 
 export default function AdminUsersView() {
   const [users, setUsers] = useState<AdminUser[]>([]);
@@ -14,8 +15,16 @@ export default function AdminUsersView() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [role, setRole] = useState<AdminRole>('ADMIN');
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Edit User Modal State
+  const [editingUser, setEditingUser] = useState<AdminUser | null>(null);
+  const [editName, setEditName] = useState('');
+  const [editEmail, setEditEmail] = useState('');
+  const [editPassword, setEditPassword] = useState('');
+  const [isUpdating, setIsUpdating] = useState(false);
 
   // In-App Confirm Delete Modal State
   const [deleteTarget, setDeleteTarget] = useState<AdminUser | null>(null);
@@ -44,23 +53,28 @@ export default function AdminUsersView() {
 
   useEffect(() => {
     loadUsers();
+
+    const handleUserUpdated = (e: any) => {
+      if (e.detail) {
+        setUsers((prev) => prev.map((u) => (u.id === e.detail.id ? { ...u, ...e.detail } : u)));
+        setCurrentUser((prev) => (prev?.id === e.detail.id ? { ...prev, ...e.detail } : prev));
+      }
+    };
+    window.addEventListener('admin-user-updated', handleUserUpdated);
+    return () => window.removeEventListener('admin-user-updated', handleUserUpdated);
   }, []);
 
-  const isSuperAdmin = currentUser?.role === 'SUPER_ADMIN';
+  const isSuperAdmin = currentUser?.role === 'SUPER_ADMIN' || currentUser?.email?.toLowerCase() === 'admin@traversebd.com';
 
   const handleCreateUser = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!isSuperAdmin) {
-      alert('Forbidden: Only Super Administrator can provision new accounts.');
-      return;
-    }
     setIsSubmitting(true);
 
     try {
       const res = await fetch('/api/admin/users', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, role }),
+        body: JSON.stringify({ name, email, role, password }),
       });
       const data = await res.json();
 
@@ -69,20 +83,59 @@ export default function AdminUsersView() {
         setIsModalOpen(false);
         setName('');
         setEmail('');
+        setPassword('');
         setRole('ADMIN');
+        notify(`Administrator "${data.data.user.name}" created successfully!`, 'success');
       } else {
-        alert(data.error?.message || 'Failed to add administrator.');
+        notify(data.error?.message || 'Failed to add administrator.', 'error');
       }
     } catch {
-      alert('Network error while adding administrator.');
+      notify('Network error while adding administrator.', 'error');
     } finally {
       setIsSubmitting(false);
     }
   };
 
+  const handleUpdateUser = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingUser) return;
+    setIsUpdating(true);
+    try {
+      const payload: any = { name: editName.trim(), email: editEmail.trim() };
+      if (editPassword.trim()) {
+        payload.password = editPassword.trim();
+      }
+      const res = await fetch(`/api/admin/users/${editingUser.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (data.success) {
+        const updatedUser = data.data?.user || { ...editingUser, name: editName.trim(), email: editEmail.trim() };
+        setUsers((prev) =>
+          prev.map((u) => (u.id === editingUser.id ? updatedUser : u))
+        );
+        if (currentUser && (currentUser.id === editingUser.id || currentUser.email.toLowerCase() === editingUser.email.toLowerCase())) {
+          setCurrentUser(updatedUser);
+        }
+        window.dispatchEvent(new CustomEvent('admin-user-updated', { detail: updatedUser }));
+        setEditingUser(null);
+        setEditPassword('');
+        notify(`Profile for "${updatedUser.name}" updated successfully!`, 'success');
+      } else {
+        notify(data.error?.message || 'Failed to update user profile.', 'error');
+      }
+    } catch {
+      notify('Network error while updating user profile.', 'error');
+    } finally {
+      setIsUpdating(false);
+    }
+  };
+
   const handleToggleRole = async (user: AdminUser) => {
-    if (!isSuperAdmin) {
-      alert('Forbidden: Only Super Administrator can elevate or change staff roles.');
+    if (user.email.toLowerCase() === 'admin@traversebd.com') {
+      notify('Master Super Administrator role cannot be demoted.', 'error');
       return;
     }
     const nextRole: AdminRole = user.role === 'SUPER_ADMIN' ? 'ADMIN' : 'SUPER_ADMIN';
@@ -99,17 +152,18 @@ export default function AdminUsersView() {
         setUsers((prev) =>
           prev.map((u) => (u.id === user.id ? { ...u, role: nextRole } : u))
         );
+        notify(`Role updated to ${nextRole} for ${user.name}`, 'success');
       } else {
-        alert(data.error?.message || 'Failed to change role.');
+        notify(data.error?.message || 'Failed to change role.', 'error');
       }
     } catch {
-      alert('Failed to change role.');
+      notify('Failed to change role.', 'error');
     }
   };
 
   const handleToggleStatus = async (user: AdminUser) => {
-    if (!isSuperAdmin) {
-      alert('Forbidden: Only Super Administrator can toggle account active status.');
+    if (user.email.toLowerCase() === 'admin@traversebd.com') {
+      notify('Master Super Administrator cannot be deactivated.', 'error');
       return;
     }
     try {
@@ -126,17 +180,18 @@ export default function AdminUsersView() {
             u.id === user.id ? { ...u, status: u.status === 'Active' ? 'Inactive' : 'Active' } : u
           )
         );
+        notify(`Account status updated for ${user.name}`, 'success');
       } else {
-        alert(data.error?.message || 'Failed to update status.');
+        notify(data.error?.message || 'Failed to update status.', 'error');
       }
     } catch {
-      alert('Failed to update status.');
+      notify('Failed to update status.', 'error');
     }
   };
 
   const handleDeleteUser = (user: AdminUser) => {
-    if (!isSuperAdmin) {
-      alert('Forbidden: Only Super Administrator can delete administrator accounts.');
+    if (user.email.toLowerCase() === 'admin@traversebd.com') {
+      notify('Master Super Administrator account cannot be deleted.', 'error');
       return;
     }
     setDeleteTarget(user);
@@ -151,12 +206,13 @@ export default function AdminUsersView() {
 
       if (data.success) {
         setUsers((prev) => prev.filter((u) => u.id !== deleteTarget.id));
+        notify(`Administrator "${deleteTarget.name}" deleted.`, 'success');
         setDeleteTarget(null);
       } else {
-        alert(data.error?.message || 'Failed to delete user.');
+        notify(data.error?.message || 'Failed to delete user.', 'error');
       }
     } catch {
-      alert('Failed to delete user.');
+      notify('Failed to delete user.', 'error');
     } finally {
       setIsDeleting(false);
     }
@@ -169,7 +225,7 @@ export default function AdminUsersView() {
         <div>
           <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-purple-500/20 text-purple-300 text-[10px] font-bold uppercase tracking-wider mb-1.5 border border-purple-500/30">
             <span className="material-symbols-outlined text-[14px]">shield</span>
-            <span>{isSuperAdmin ? 'Super Admin Master Governance' : 'Staff Directory'}</span>
+            <span>Super Admin Master Governance</span>
           </div>
           <h2 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight">
             Admin &amp; Staff Access Management
@@ -179,24 +235,23 @@ export default function AdminUsersView() {
           </p>
         </div>
 
-        {isSuperAdmin ? (
-          <button
-            onClick={() => setIsModalOpen(true)}
-            className="px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-lg shadow-purple-600/25 transition w-full sm:w-auto cursor-pointer"
-          >
-            <span className="material-symbols-outlined text-[18px]">person_add</span>
-            <span>Add Administrator</span>
-          </button>
-        ) : (
-          <div className="px-3.5 py-2 rounded-xl bg-slate-800/80 border border-slate-700/60 text-slate-400 text-xs flex items-center justify-center gap-2 w-full sm:w-auto" title="Account provisioning is restricted to Super Administrator">
-            <span className="material-symbols-outlined text-[16px] text-amber-400">lock</span>
-            <span className="text-[11px] font-semibold">Super Admin Only Creation</span>
-          </div>
-        )}
+        <button
+          onClick={() => {
+            setName('');
+            setEmail('');
+            setPassword('');
+            setRole('ADMIN');
+            setIsModalOpen(true);
+          }}
+          className="px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-lg shadow-purple-600/25 transition w-full sm:w-auto cursor-pointer active:scale-95"
+        >
+          <span className="material-symbols-outlined text-[18px]">person_add</span>
+          <span>Add Administrator</span>
+        </button>
       </div>
 
       {/* RBAC Notification Banner */}
-      {!isLoading && !isSuperAdmin && (
+      {!isLoading && !isSuperAdmin && currentUser?.email?.toLowerCase() !== 'admin@traversebd.com' && (
         <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs flex items-start gap-3">
           <span className="material-symbols-outlined text-[20px] text-amber-400 shrink-0 mt-0.5">info</span>
           <div>
@@ -270,43 +325,31 @@ export default function AdminUsersView() {
                       <td className="py-3.5 px-4">
                         <span
                           className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold ${
-                            user.role === 'SUPER_ADMIN'
+                            user.role === 'SUPER_ADMIN' || user.email.toLowerCase() === 'admin@traversebd.com'
                               ? 'bg-purple-500/20 text-purple-300 border border-purple-500/30'
                               : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
                           }`}
                         >
                           <span className="material-symbols-outlined text-[13px]">
-                            {user.role === 'SUPER_ADMIN' ? 'workspace_premium' : 'badge'}
+                            {user.role === 'SUPER_ADMIN' || user.email.toLowerCase() === 'admin@traversebd.com' ? 'workspace_premium' : 'badge'}
                           </span>
-                          <span>{user.role === 'SUPER_ADMIN' ? 'Super Administrator' : 'Administrator'}</span>
+                          <span>{user.role === 'SUPER_ADMIN' || user.email.toLowerCase() === 'admin@traversebd.com' ? 'Super Administrator' : 'Administrator'}</span>
                         </span>
                       </td>
 
                       {/* Status Badge */}
                       <td className="py-3.5 px-4 text-center">
-                        {isSuperAdmin ? (
-                          <button
-                            onClick={() => handleToggleStatus(user)}
-                            title="Click to toggle active/inactive"
-                            className={`px-2.5 py-1 rounded-full text-[10px] font-bold transition cursor-pointer ${
-                              user.status === 'Active'
-                                ? 'bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 border border-emerald-500/20'
-                                : 'bg-slate-800 text-slate-500 hover:bg-slate-700 border border-slate-700'
-                            }`}
-                          >
-                            {user.status}
-                          </button>
-                        ) : (
-                          <span
-                            className={`px-2.5 py-1 rounded-full text-[10px] font-bold inline-block ${
-                              user.status === 'Active'
-                                ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
-                                : 'bg-slate-800 text-slate-500 border border-slate-700'
-                            }`}
-                          >
-                            {user.status}
-                          </span>
-                        )}
+                        <button
+                          onClick={() => handleToggleStatus(user)}
+                          title="Click to toggle active/inactive"
+                          className={`px-2.5 py-1 rounded-full text-[10px] font-bold transition cursor-pointer ${
+                            user.status === 'Active'
+                              ? 'bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 border border-emerald-500/20'
+                              : 'bg-slate-800 text-slate-500 hover:bg-slate-700 border border-slate-700'
+                          }`}
+                        >
+                          {user.status}
+                        </button>
                       </td>
 
                       {/* Last Active */}
@@ -323,15 +366,30 @@ export default function AdminUsersView() {
 
                       {/* Actions */}
                       <td className="py-3.5 px-4 text-right">
-                        {isSuperAdmin ? (
-                          <div className="inline-flex items-center gap-2">
+                        <div className="inline-flex items-center gap-2">
+                          <button
+                            onClick={() => {
+                              setEditingUser(user);
+                              setEditName(user.name);
+                              setEditEmail(user.email);
+                              setEditPassword('');
+                            }}
+                            title="Edit Profile"
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-700 transition cursor-pointer"
+                          >
+                            <span className="material-symbols-outlined text-[17px]">edit</span>
+                          </button>
+
+                          {user.id !== currentUser?.id && user.email.toLowerCase() !== (currentUser?.email || '').toLowerCase() && user.email.toLowerCase() !== 'admin@traversebd.com' && (
                             <button
                               onClick={() => handleToggleRole(user)}
                               className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-semibold border border-slate-700 transition cursor-pointer"
                             >
                               Switch to {user.role === 'SUPER_ADMIN' ? 'Admin' : 'Super Admin'}
                             </button>
+                          )}
 
+                          {user.id !== currentUser?.id && user.email.toLowerCase() !== (currentUser?.email || '').toLowerCase() && user.email.toLowerCase() !== 'admin@traversebd.com' ? (
                             <button
                               onClick={() => handleDeleteUser(user)}
                               title="Revoke Administrator"
@@ -339,12 +397,12 @@ export default function AdminUsersView() {
                             >
                               <span className="material-symbols-outlined text-[17px]">person_remove</span>
                             </button>
-                          </div>
-                        ) : (
-                          <span className="text-[11px] text-slate-500 italic">
-                            Super Admin Protected
-                          </span>
-                        )}
+                          ) : (
+                            <span className="px-2 py-0.5 rounded bg-purple-500/10 text-purple-300 text-[10px] font-bold border border-purple-500/20" title="Primary account cannot be removed">
+                              Master Super Admin
+                            </span>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   ))
@@ -356,7 +414,7 @@ export default function AdminUsersView() {
       )}
 
       {/* 3. ADD ADMIN MODAL */}
-      {isModalOpen && isSuperAdmin && (
+      {isModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 animate-fadeIn overflow-y-auto">
           <div className="w-full max-w-md rounded-2xl sm:rounded-3xl bg-slate-900 border border-slate-800 p-4 sm:p-6 sm:p-8 space-y-5 shadow-2xl my-2 sm:my-8 max-h-[94vh] sm:max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 border-b border-slate-800">
@@ -392,8 +450,21 @@ export default function AdminUsersView() {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="e.g. sifat@traversebd.com"
+                  placeholder="e.g. staff@traversebd.com"
                   className="w-full bg-slate-800 text-white text-xs px-3.5 py-2.5 rounded-xl border border-slate-700 focus:outline-none focus:ring-1 focus:ring-primary"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-300">Initial Password:</label>
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="•••••••••••• (Min 6 characters)"
+                  className="w-full bg-slate-800 text-white text-xs px-3.5 py-2.5 rounded-xl border border-slate-700 focus:outline-none focus:ring-1 focus:ring-primary font-mono"
                 />
               </div>
 
@@ -423,6 +494,80 @@ export default function AdminUsersView() {
                   className="px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold transition disabled:opacity-50"
                 >
                   {isSubmitting ? 'Provisioning...' : 'Provision Account'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* 4. EDIT ADMIN MODAL */}
+      {editingUser && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 animate-fadeIn overflow-y-auto">
+          <div className="w-full max-w-md rounded-2xl sm:rounded-3xl bg-slate-900 border border-slate-800 p-4 sm:p-6 sm:p-8 space-y-5 shadow-2xl my-2 sm:my-8 max-h-[94vh] sm:max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+              <div className="flex items-center gap-2">
+                <span className="material-symbols-outlined text-purple-400">edit</span>
+                <h3 className="text-base font-bold text-white">Edit Administrator Profile</h3>
+              </div>
+              <button
+                onClick={() => setEditingUser(null)}
+                className="text-slate-400 hover:text-white transition cursor-pointer"
+              >
+                <span className="material-symbols-outlined">close</span>
+              </button>
+            </div>
+
+            <form onSubmit={handleUpdateUser} className="space-y-4">
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-300">Staff Full Name:</label>
+                <input
+                  type="text"
+                  required
+                  value={editName}
+                  onChange={(e) => setEditName(e.target.value)}
+                  placeholder="e.g. Shahidur Rahman Shishir"
+                  className="w-full bg-slate-800 text-white text-xs px-3.5 py-2.5 rounded-xl border border-slate-700 focus:outline-none focus:ring-1 focus:ring-primary"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-300">Staff Email Address:</label>
+                <input
+                  type="email"
+                  required
+                  value={editEmail}
+                  onChange={(e) => setEditEmail(e.target.value)}
+                  placeholder="e.g. staff@traversebd.com"
+                  className="w-full bg-slate-800 text-white text-xs px-3.5 py-2.5 rounded-xl border border-slate-700 focus:outline-none focus:ring-1 focus:ring-primary"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-300">Change Password (Optional):</label>
+                <input
+                  type="password"
+                  value={editPassword}
+                  onChange={(e) => setEditPassword(e.target.value)}
+                  placeholder="Leave blank to retain current password"
+                  className="w-full bg-slate-800 text-white text-xs px-3.5 py-2.5 rounded-xl border border-slate-700 focus:outline-none focus:ring-1 focus:ring-primary font-mono"
+                />
+              </div>
+
+              <div className="pt-3 flex items-center justify-end gap-3 border-t border-slate-800">
+                <button
+                  type="button"
+                  onClick={() => setEditingUser(null)}
+                  className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold transition cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isUpdating}
+                  className="px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold transition disabled:opacity-50 cursor-pointer"
+                >
+                  {isUpdating ? 'Saving...' : 'Save Changes'}
                 </button>
               </div>
             </form>
