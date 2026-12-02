@@ -7,23 +7,23 @@ import { usePathname } from 'next/navigation';
 export default function Footer() {
   const pathname = usePathname();
   const [settings, setSettings] = useState<any>(null);
+  const [newsletterEmail, setNewsletterEmail] = useState('');
+  const [isSubscribed, setIsSubscribed] = useState(false);
 
   React.useEffect(() => {
+    if (settings || pathname?.startsWith('/admin')) return;
     fetch('/api/public/settings')
       .then((res) => res.json())
       .then((json) => {
         if (json.data) setSettings(json.data);
       })
       .catch(() => {});
-  }, []);
+  }, [pathname, settings]);
 
   // Do not render public Footer on admin routes
   if (pathname?.startsWith('/admin')) {
     return null;
   }
-
-  const [newsletterEmail, setNewsletterEmail] = useState('');
-  const [isSubscribed, setIsSubscribed] = useState(false);
 
   const phoneDisplay = settings?.phone_hotline || '01627-444330';
   const rawPhone = phoneDisplay.replace(/[^0-9+]/g, '');
