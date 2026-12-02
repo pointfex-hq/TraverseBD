@@ -10,13 +10,14 @@ export default function Navbar() {
   const pathname = usePathname();
 
   React.useEffect(() => {
+    if (settings || pathname?.startsWith('/admin')) return;
     fetch('/api/public/settings')
       .then((res) => res.json())
       .then((json) => {
         if (json.data) setSettings(json.data);
       })
       .catch(() => {});
-  }, []);
+  }, [pathname, settings]);
 
   // Do not render public Navbar on admin routes
   if (pathname?.startsWith('/admin')) {
